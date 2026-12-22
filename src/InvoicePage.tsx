@@ -5,7 +5,8 @@ import { formatDay, formatMonth, today } from './dates'
 import { formatCents } from './money'
 import { NewEntry } from './NewEntry'
 import { PurchaseDetails } from './PurchaseDetails'
-import { cents, DateField, Empty, Modal, MoneyField, NameField, Select, text } from './ui'
+import { ask, toast } from './feedback'
+import { cents, DateField, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
 
 const statusName: Record<Invoice['status'], string> = {
   future: 'Futura', open: 'Aberta', closed: 'Fechada', partial: 'Paga parcialmente', paid: 'Paga', overdue: 'Atrasada',
@@ -31,10 +32,15 @@ export function InvoicePage({ cardId, data, reload }: Props) {
     await (confirming ? callConfirming : call)(fn, args)
     await reload()
   }
-  const act = (question: string, run: () => Promise<unknown>) => {
-    if (!window.confirm(question)) return
+  const undoPayment = async (id: string) => {
+    if (!(await ask('Desfazer este pagamento?', 'O valor volta para a conta e a fatura volta a ficar em aberto.', 'Desfazer'))) return
     setError('')
-    run().catch((e) => setError(explain(e)))
+    try {
+      await save('delete_account_entry', { p_id: id })
+      toast('Pagamento desfeito.')
+    } catch (e) {
+      setError(explain(e))
+    }
   }
 
   return (
@@ -63,6 +69,7 @@ export function InvoicePage({ cardId, data, reload }: Props) {
         {invoice.status !== 'future' && invoice.remaining_cents > 0 && (
           <Modal
             title="Pagar fatura"
+            done="Pagamento registrado."
             onSave={(form, id) => save('pay_invoice', { p_id: id, p_invoice: invoice.id, p_account: text(form, 'account'), p_cents: cents(form, 'amount'), p_date: text(form, 'date') })}
           >
             <Select name="account" label="Pagar com" options={data.accounts.map((a) => [a.id, a.name])} value={card.account_id} />
@@ -71,13 +78,14 @@ export function InvoicePage({ cardId, data, reload }: Props) {
           </Modal>
         )}
         {closed && invoice.remaining_cents > 0 && (
-          <Modal title="Levar saldo para a próxima" className="link" onSave={(form, id) => save('carry_balance', { p_id: id, p_invoice: invoice.id, p_cents: cents(form, 'amount') })}>
+          <Modal title="Levar saldo para a próxima" className="link" done="Saldo levado para a próxima fatura." onSave={(form, id) => save('carry_balance', { p_id: id, p_invoice: invoice.id, p_cents: cents(form, 'amount') })}>
             <p className="hint">Use quando o banco tiver financiado o restante. Lance os juros à parte.</p>
             <MoneyField name="amount" label="Valor levado" min={1} value={invoice.remaining_cents} />
           </Modal>
         )}
         <Modal
           title="Lançar juros ou saldo anterior"
+          done="Lançado na fatura."
           className="link"
           onSave={(form, id) => save('add_card_charge', { p_id: id, p_card: card.id, p_date: text(form, 'date'), p_description: text(form, 'name'), p_cents: cents(form, 'amount'), p_kind: text(form, 'kind') }, true)}
         >
@@ -115,7 +123,9 @@ export function InvoicePage({ cardId, data, reload }: Props) {
                   <span>Pagamento<small>{formatDay(p.occurred_on)}</small></span>
                   <span className="actions">
                     <strong className="cyan">{formatCents(p.cents)}</strong>
-                    <button type="button" className="link" onClick={() => act('Desfazer este pagamento?', () => save('delete_account_entry', { p_id: p.id }))}>Desfazer</button>
+                    <Menu label="Mais ações do pagamento">
+                      <button type="button" className="item" onClick={() => void undoPayment(p.id)}>Desfazer pagamento</button>
+                    </Menu>
                   </span>
                 </li>
               ))}

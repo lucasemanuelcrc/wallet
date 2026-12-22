@@ -2,7 +2,8 @@ import { CardBoldDuotoneIcon, WalletBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
 import { accountKinds, call, explain, type Card, type Data } from './data'
 import { formatCents } from './money'
-import { cents, DateField, DayField, Empty, Modal, MoneyField, NameField, Select, text } from './ui'
+import { ask, toast } from './feedback'
+import { cents, DateField, DayField, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
 import { today } from './dates'
 
 type Props = { data: Data; reload: () => Promise<unknown> }
@@ -19,10 +20,15 @@ export function AccountsPage({ data, reload }: Props) {
     await call(fn, args)
     await reload()
   }
-  const archive = (fn: string, args: Record<string, unknown>, name: string) => {
-    if (!window.confirm(`Arquivar ${name}? O histórico é mantido.`)) return
+  const archive = async (fn: string, args: Record<string, unknown>, name: string) => {
+    if (!(await ask(`Arquivar ${name}?`, 'Sai das listas, e o histórico é mantido.', 'Arquivar'))) return
     setError('')
-    save(fn, args).catch((e) => setError(explain(e)))
+    try {
+      await save(fn, args)
+      toast(`${name} foi para o arquivo.`)
+    } catch (e) {
+      setError(explain(e))
+    }
   }
 
   const cardFields = (card?: Card) => (
@@ -42,6 +48,7 @@ export function AccountsPage({ data, reload }: Props) {
   const accountModal = (trigger?: string) => (
     <Modal
       title="Adicionar conta"
+      done="Conta adicionada."
       trigger={trigger}
       onSave={async (form, id) => {
         const first = accounts.length === 0
@@ -55,7 +62,7 @@ export function AccountsPage({ data, reload }: Props) {
     </Modal>
   )
   const cardModal = (trigger?: string) => (
-    <Modal title="Adicionar cartão" trigger={trigger} onSave={(form, id) => save('create_card', { p_id: id, ...cardArgs(form) })}>
+    <Modal title="Adicionar cartão" trigger={trigger} className="button secondary" done="Cartão adicionado." onSave={(form, id) => save('create_card', { p_id: id, ...cardArgs(form) })}>
       {cardFields()}
     </Modal>
   )
@@ -77,6 +84,7 @@ export function AccountsPage({ data, reload }: Props) {
             {accounts.length > 1 && (
               <Modal
                 title="Transferir"
+                done="Transferência registrada."
                 className="link"
                 onSave={(form, id) => save('transfer', {
                   p_id: id, p_from: text(form, 'from'), p_to: text(form, 'to'), p_cents: cents(form, 'amount'),
@@ -104,7 +112,9 @@ export function AccountsPage({ data, reload }: Props) {
                 <strong>{a.name}</strong>
                 <b>{formatCents(a.balance_cents)}</b>
                 {a.forecast_cents !== 0 && <span>Previsto: {formatCents(a.balance_cents + a.forecast_cents)}</span>}
-                <button type="button" className="link" onClick={() => archive('archive_account', { p_account: a.id }, a.name)}>Arquivar</button>
+                <Menu label={`Mais ações de ${a.name}`}>
+                  <button type="button" className="item" onClick={() => void archive('archive_account', { p_account: a.id }, a.name)}>Arquivar</button>
+                </Menu>
               </li>
             ))}
           </ul>
@@ -147,10 +157,12 @@ export function AccountsPage({ data, reload }: Props) {
                   <span>Fecha dia {c.closing_day} · Vence dia {c.due_day}</span>
                   <div className="actions">
                     <a className="link" href={`#/fatura/${c.id}`}>Ver faturas</a>
-                    <Modal title="Editar cartão" trigger="Editar" className="link" onSave={(form) => save('update_card', { p_card: c.id, ...cardArgs(form) })}>
-                      {cardFields(c)}
-                    </Modal>
-                    <button type="button" className="link" onClick={() => archive('archive_card', { p_card: c.id }, c.name)}>Arquivar</button>
+                    <Menu label={`Mais ações de ${c.name}`}>
+                      <Modal title="Editar cartão" trigger="Editar" className="item" done="Cartão atualizado." onSave={(form) => save('update_card', { p_card: c.id, ...cardArgs(form) })}>
+                        {cardFields(c)}
+                      </Modal>
+                      <button type="button" className="item" onClick={() => void archive('archive_card', { p_card: c.id }, c.name)}>Arquivar</button>
+                    </Menu>
                   </div>
                 </li>
               )

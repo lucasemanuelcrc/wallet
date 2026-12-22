@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { call, callConfirming, explain, type Data, type Invoice } from './data'
 import { formatDay, formatMonth, today } from './dates'
 import { formatCents } from './money'
+import { ask, toast } from './feedback'
 import { cents, DateField, Modal, MoneyField, text } from './ui'
 
 type Props = { purchaseId: string; data: Data; reload: () => Promise<unknown> }
@@ -25,14 +26,15 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
   const refunded = -entries.filter((e) => e.kind === 'refund').reduce((sum, e) => sum + e.cents, 0)
   const paid = entries.some((e) => settled(invoices.get(e.invoice_id)!))
 
-  const run = async (question: string, action: () => Promise<unknown>) => {
-    if (!window.confirm(question)) return
+  const run = async (title: string, warning: string, label: string, done: string, action: () => Promise<unknown>) => {
+    if (!(await ask(title, warning, label))) return
     setBusy(true)
     setError('')
     try {
       await action()
       dialog.current?.close()
       await reload()
+      toast(done)
     } catch (e) {
       setError(explain(e))
     } finally {
@@ -74,13 +76,14 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
               {!purchase.canceled_at && (
                 <>
                   <button type="button" className="link" disabled={busy} onClick={() => void run(
-                    'Cancelar e estornar a compra? As parcelas futuras são anuladas e o que já entrou em fatura vira crédito no cartão.',
+                    'Cancelar e estornar a compra?', 'As parcelas futuras são anuladas e o que já entrou em fatura vira crédito no cartão.', 'Estornar', 'Compra cancelada e estornada.',
                     () => call('cancel_purchase', { p_purchase: purchaseId }),
                   )}>
                     Cancelar e estornar
                   </button>
                   <Modal
                     title="Estornar parte do valor"
+                    done="Estorno lançado no cartão."
                     className="link"
                     onSave={async (form, id) => {
                       await callConfirming('refund_purchase', { p_id: id, p_purchase: purchaseId, p_cents: cents(form, 'amount'), p_processed_on: text(form, 'date') })
@@ -94,7 +97,7 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
               )}
               {!paid && (
                 <button type="button" className="link error" disabled={busy} onClick={() => void run(
-                  'Excluir a compra inteira? Use só para lançamento feito por engano: todas as parcelas saem.',
+                  'Excluir a compra inteira?', 'Use só para lançamento feito por engano: todas as parcelas saem.', 'Excluir', 'Compra excluída.',
                   () => callConfirming('delete_purchase', { p_purchase: purchaseId }),
                 )}>
                   Excluir compra

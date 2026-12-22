@@ -1,3 +1,4 @@
+import { UserCircleBoldDuotoneIcon } from '@solar-icons/react'
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { AccountsPage } from './AccountsPage'
@@ -9,6 +10,7 @@ import { pages } from './pages'
 import { PlanningPage } from './PlanningPage'
 import { StatementPage } from './StatementPage'
 import { supabase } from './supabase'
+import { Menu } from './ui'
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('hashchange', onChange)
@@ -30,6 +32,14 @@ export default function App() {
   return session ? <Wallet key={session.user.id} /> : <AuthPage />
 }
 
+function AccountMenu() {
+  return (
+    <Menu label="Sua conta" className="account" trigger={<UserCircleBoldDuotoneIcon size={24} aria-hidden="true" />}>
+      <button type="button" className="item" onClick={() => void supabase.auth.signOut()}>Sair</button>
+    </Menu>
+  )
+}
+
 function Wallet() {
   const { data, error, reload } = useData()
   const path = useSyncExternalStore(subscribe, currentPath)
@@ -49,13 +59,17 @@ function Wallet() {
             <span>{label}</span>
           </a>
         ))}
+        <AccountMenu />
       </nav>
 
       <main>
-        <a className="brand mobile" href="#/">
-          <img src="/favicon.svg" width="40" height="40" alt="" />
-          Wallet
-        </a>
+        <div className="topbar">
+          <a className="brand" href="#/">
+            <img src="/favicon.svg" width="40" height="40" alt="" />
+            Wallet
+          </a>
+          <AccountMenu />
+        </div>
         {error && (
           <div className="panel notice" role="alert">
             <p>{error}</p>
@@ -77,7 +91,6 @@ function Wallet() {
         )}
         <footer>
           Ícones <a href="https://creativecommons.org/licenses/by/4.0/">Solar, de 480 Design (CC BY 4.0)</a>
-          <button type="button" className="link" onClick={() => void supabase.auth.signOut()}>Sair</button>
         </footer>
       </main>
     </>

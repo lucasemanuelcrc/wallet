@@ -7,7 +7,8 @@ import { formatCents } from './money'
 import { NewEntry } from './NewEntry'
 import { PurchaseDetails } from './PurchaseDetails'
 import { statement, type Kind } from './statement'
-import { Empty } from './ui'
+import { ask, toast } from './feedback'
+import { Empty, Menu } from './ui'
 
 const dayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const kinds: [Kind, string][] = [['all', 'Tudo'], ['in', 'Entradas'], ['out', 'Saídas']]
@@ -24,11 +25,12 @@ export function StatementPage({ data, reload }: Props) {
   const monthUsed = all.some((t) => t.date.startsWith(month.slice(0, 7)))
 
   const remove = async (line: Line) => {
-    if (!window.confirm(`Excluir “${line.description}”?`)) return
+    if (!(await ask('Excluir este lançamento?', `“${line.description}” sai do extrato e o saldo é recalculado.`, 'Excluir'))) return
     setError('')
     try {
       await call('delete_account_entry', { p_id: line.id })
       await reload()
+      toast('Lançamento excluído.')
     } catch (e) {
       setError(explain(e))
     }
@@ -98,7 +100,9 @@ export function StatementPage({ data, reload }: Props) {
                     <span className="actions">
                       <strong className={t.cents > 0 ? 'cyan' : undefined}>{formatCents(t.cents)}</strong>
                       {t.entry ? (
-                        <button type="button" className="link" onClick={() => void remove(t)}>Excluir</button>
+                        <Menu label={`Mais ações de ${t.description}`}>
+                          <button type="button" className="item" onClick={() => void remove(t)}>Excluir</button>
+                        </Menu>
                       ) : t.card!.purchase_id ? (
                         <PurchaseDetails purchaseId={t.card!.purchase_id} data={data} reload={reload} />
                       ) : (

@@ -1,7 +1,8 @@
-import { type CardBoldDuotoneIcon } from '@solar-icons/react'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { MenuDotsBoldIcon, type CardBoldDuotoneIcon } from '@solar-icons/react'
+import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { explain } from './data'
 import { today } from './dates'
+import { toast } from './feedback'
 import { maskMoney, parseCents } from './money'
 
 type ModalProps = {
@@ -11,10 +12,12 @@ type ModalProps = {
   disabled?: boolean
   /** `id` stays the same while retrying, so the database records the request only once. */
   onSave: (data: FormData, id: string) => Promise<unknown>
+  /** Said after a successful save. */
+  done: string | ((data: FormData) => string)
   children: ReactNode
 }
 
-export function Modal({ title, trigger = title, className = 'button', disabled, onSave, children }: ModalProps) {
+export function Modal({ title, trigger = title, className = 'button', disabled, onSave, done, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useRef('')
   const [error, setError] = useState('')
@@ -32,8 +35,10 @@ export function Modal({ title, trigger = title, className = 'button', disabled, 
     setSaving(true)
     setError('')
     try {
-      await onSave(new FormData(event.currentTarget), id.current)
+      const form = new FormData(event.currentTarget)
+      await onSave(form, id.current)
       dialog.current?.close()
+      toast(typeof done === 'string' ? done : done(form))
     } catch (e) {
       setError(explain(e))
     } finally {
@@ -55,6 +60,40 @@ export function Modal({ title, trigger = title, className = 'button', disabled, 
           </div>
         </form>
       </dialog>
+    </>
+  )
+}
+
+/** Secondary actions behind "⋯" (or the given trigger). Closes when a window opened from it closes. */
+export function Menu({ label, trigger, className = 'more', children }: { label: string; trigger?: ReactNode; className?: string; children: ReactNode }) {
+  const id = useId()
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // "close" does not bubble, so it is caught on the way down
+    const node = panel.current!
+    const hide = () => node.matches(':popover-open') && node.hidePopover()
+    node.addEventListener('close', hide, true)
+    return () => node.removeEventListener('close', hide, true)
+  }, [])
+  // shortcut: placed once on opening; use CSS anchor positioning when every target browser has it
+  const place = (event: MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget.getBoundingClientRect()
+    const { clientWidth, clientHeight } = document.documentElement
+    const up = button.bottom > clientHeight - 200
+    Object.assign(panel.current!.style, {
+      right: `${clientWidth - button.right}px`,
+      top: up ? 'auto' : `${button.bottom + 6}px`,
+      bottom: up ? `${clientHeight - button.top + 6}px` : 'auto',
+    })
+  }
+  return (
+    <>
+      <button type="button" className={className} aria-label={label} popoverTarget={id} onClick={place}>
+        {trigger ?? <MenuDotsBoldIcon size={18} aria-hidden="true" />}
+      </button>
+      <div ref={panel} id={id} popover="auto" className="menu">
+        {children}
+      </div>
     </>
   )
 }

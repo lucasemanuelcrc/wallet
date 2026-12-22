@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { call, callConfirming, categories, type Data } from './data'
-import { today } from './dates'
+import { formatMonth, today } from './dates'
 import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
 
 type Props = { data: Data; reload: () => Promise<unknown> }
@@ -19,6 +19,15 @@ export function NewEntry({ data, reload, trigger }: Props & { trigger?: string }
     <Modal
       title="Novo lançamento"
       trigger={trigger}
+      done={(form) => {
+        const [kind, sourceId] = text(form, 'source').split(':')
+        if (kind !== 'card') return type === 'income' ? 'Receita registrada.' : 'Despesa registrada.'
+        const date = text(form, 'date')
+        const invoice = data.invoices.find((i) => i.card_id === sourceId && i.starts_on <= date && date < i.closes_on)
+        return invoice && Number(form.get('from')) === 1
+          ? `Compra lançada na fatura de ${formatMonth(invoice.effective_due_on)}.`
+          : 'Compra lançada no cartão.'
+      }}
       disabled={data.accounts.length === 0}
       onSave={async (form, id) => {
         const [kind, sourceId] = text(form, 'source').split(':')

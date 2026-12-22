@@ -5,7 +5,8 @@ import { today } from './dates'
 import { lines } from './lines'
 import { formatCents } from './money'
 import { supabase } from './supabase'
-import { cents, Empty, Modal, MoneyField, NameField, Select, text } from './ui'
+import { ask, toast } from './feedback'
+import { cents, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
 import { goalPhrase, limitPhrase } from './voice'
 
 type Props = { data: Data; reload: () => Promise<unknown> }
@@ -21,15 +22,22 @@ export function PlanningPage({ data, reload }: Props) {
     if (failure) throw new Error(failure.message)
     await reload()
   }
-  const remove = (name: string, table: string, column: string, value: string) => {
-    if (!window.confirm(`Excluir ${name}?`)) return
+  const remove = async (title: string, warning: string, done: string, table: string, column: string, value: string) => {
+    if (!(await ask(title, warning, 'Excluir'))) return
     setError('')
-    save(supabase.from(table).delete().eq(column, value)).catch((e) => setError(explain(e)))
+    try {
+      await save(supabase.from(table).delete().eq(column, value))
+      toast(done)
+    } catch (e) {
+      setError(explain(e))
+    }
   }
 
   const limitModal = (trigger?: string) => (
     <Modal
       title="Definir limite"
+      className="button secondary"
+      done="Limite salvo."
       trigger={trigger}
       onSave={(form) => save(supabase.from('category_limits').upsert(
         { category: text(form, 'category'), cents: cents(form, 'limit') }, { onConflict: 'user_id,category' },
@@ -44,7 +52,8 @@ export function PlanningPage({ data, reload }: Props) {
     <Modal
       title={goal ? 'Editar meta' : 'Criar meta'}
       trigger={goal ? 'Editar' : trigger}
-      className={goal ? 'link' : 'button'}
+      className={goal ? 'item' : 'button'}
+      done="Meta salva."
       onSave={(form, id) => save(supabase.from('goals').upsert({
         id: goal?.id ?? id, name: text(form, 'name'), target_cents: cents(form, 'target'), saved_cents: cents(form, 'saved'),
       }))}
@@ -80,10 +89,10 @@ export function PlanningPage({ data, reload }: Props) {
                 <progress max={g.target_cents} value={g.saved_cents} aria-label={`Progresso de ${g.name}`} />
                 <span>de {formatCents(g.target_cents)}</span>
                 <span>{goalPhrase(g.saved_cents, g.target_cents)}</span>
-                <div className="actions">
+                <Menu label={`Mais ações de ${g.name}`}>
                   {goalForm(g)}
-                  <button type="button" className="link" onClick={() => remove(g.name, 'goals', 'id', g.id)}>Excluir</button>
-                </div>
+                  <button type="button" className="item" onClick={() => void remove(`Excluir a meta ${g.name}?`, 'A meta e o valor guardado nela saem do planejamento.', 'Meta excluída.', 'goals', 'id', g.id)}>Excluir</button>
+                </Menu>
               </li>
             ))}
           </ul>
@@ -108,7 +117,9 @@ export function PlanningPage({ data, reload }: Props) {
                 <progress max={l.cents} value={Math.max(spent(l.category), 0)} aria-label={`Gasto em ${l.category}`} />
                 <span>de {formatCents(l.cents)} neste mês</span>
                 <span className={spent(l.category) > l.cents ? 'warning' : undefined}>{limitPhrase(spent(l.category), l.cents)}</span>
-                <button type="button" className="link" onClick={() => remove(`o limite de ${l.category}`, 'category_limits', 'category', l.category)}>Excluir</button>
+                <Menu label={`Mais ações do limite de ${l.category}`}>
+                  <button type="button" className="item" onClick={() => void remove(`Excluir o limite de ${l.category}?`, 'Os lançamentos continuam como estão.', 'Limite excluído.', 'category_limits', 'category', l.category)}>Excluir</button>
+                </Menu>
               </li>
             ))}
           </ul>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ask } from './feedback'
 import { supabase } from './supabase'
 
 export type Account = { id: string; name: string; kind: string; balance_cents: number; forecast_cents: number }
@@ -50,7 +51,7 @@ export async function callConfirming(fn: string, args: Record<string, unknown>) 
     return await call(fn, args)
   } catch (error) {
     if (!(error as Error).message.includes('CONFIRM_CLOSED_INVOICE')) throw error
-    if (!window.confirm('Essa data é de uma fatura que já fechou. Deseja alterar a fatura fechada?')) throw new Error('CANCELLED')
+    if (!(await ask('Alterar uma fatura fechada?', 'Essa data é de uma fatura que já fechou.', 'Alterar fatura', false))) throw new Error('CANCELLED')
     return await call(fn, { ...args, p_confirm_closed: true })
   }
 }
