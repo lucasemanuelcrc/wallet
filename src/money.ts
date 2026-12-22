@@ -11,3 +11,13 @@ export function parseCents(text: string): number | null {
   const cents = Number(units.replaceAll('.', '')) * 100 + Number(decimals.padEnd(2, '0'))
   return sign && cents ? -cents : cents
 }
+
+const amount = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 })
+
+/** Typing fills from the cents up: "1" is 0,01 and then "2" makes it 0,12. A minus sign anywhere keeps it negative. */
+export function maskMoney(text: string, deleting = false) {
+  const sign = text.includes('-') ? '-' : ''
+  const digits = text.replace(/\D/g, '').slice(0, 13)
+  if (!digits || (deleting && Number(digits) === 0)) return sign
+  return sign + amount.format(Number(digits) / 100)
+}

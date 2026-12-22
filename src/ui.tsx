@@ -2,7 +2,7 @@ import { type CardBoldDuotoneIcon } from '@solar-icons/react'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { explain } from './data'
 import { today } from './dates'
-import { parseCents } from './money'
+import { maskMoney, parseCents } from './money'
 
 type ModalProps = {
   title: string
@@ -82,13 +82,14 @@ export function MoneyField({ name, label, min, value, optional }: { name: string
         inputMode={min === undefined ? 'text' : 'decimal'}
         autoComplete="off"
         placeholder="0,00"
-        defaultValue={value === undefined ? undefined : (value / 100).toFixed(2).replace('.', ',')}
+        defaultValue={value === undefined ? undefined : maskMoney(`${value < 0 ? '-' : ''}${Math.abs(value)}`)}
         onInput={(event) => {
           const input = event.currentTarget
+          input.value = maskMoney(input.value, (event.nativeEvent as InputEvent).inputType?.startsWith('delete'))
           const parsed = parseCents(input.value)
           const valid = (optional && !input.value.trim()) || (parsed !== null && (min === undefined || parsed >= min))
           const rule = min === undefined ? '' : min > 0 ? ', maior que zero' : ', sem sinal de menos'
-          input.setCustomValidity(valid ? '' : `Use o formato 1.234,56${rule}.`)
+          input.setCustomValidity(valid ? '' : `Digite um valor${rule}.`)
         }}
       />
     </label>
