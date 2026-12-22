@@ -56,12 +56,14 @@ export async function callConfirming(fn: string, args: Record<string, unknown>) 
 }
 
 const messages: Record<string, string> = {
-  CANCELLED: 'Nada foi gravado.',
-  INVALID_AMOUNT: 'Valor ou parcelas inválidos.',
-  INVALID_DATE: 'Data inválida. Compras no cartão não podem ser futuras.',
-  ACCOUNT_HAS_CARDS: 'Arquive antes os cartões ligados a essa conta.',
-  CARD_HAS_BALANCE: 'O cartão ainda tem valores em aberto.',
-  PAID_INVOICE_USE_REFUND: 'A fatura dessa compra já foi paga. Use o estorno.',
+  CANCELLED: 'Tudo bem, nada foi gravado.',
+  INVALID_AMOUNT: 'Confira o valor e o número de parcelas.',
+  INVALID_DATE: 'Confira a data. Compras no cartão não podem ser no futuro.',
+  ACCOUNT_HAS_CARDS: 'Essa conta ainda tem cartão ligado. Arquive o cartão primeiro.',
+  CARD_HAS_BALANCE: 'Esse cartão ainda tem valores em aberto. Depois de quitados, dá para arquivar.',
+  PAID_INVOICE_USE_REFUND: 'A fatura dessa compra já foi paga. Para desfazer, use o estorno.',
+  NOT_AUTHENTICATED: 'Sua sessão terminou. Entre de novo para continuar.',
+  _NOT_FOUND: 'Não encontramos esse item. Atualize a página e tente de novo.',
   PAYMENT_HAS_CARRIED_CREDIT: 'Esse pagamento gerou crédito para outra fatura e não pode ser desfeito.',
   INVOICE_NOT_OPEN: 'Essa fatura ainda não começou.',
   INVOICE_NOT_CLOSED: 'Só é possível levar o saldo de uma fatura fechada.',
@@ -70,7 +72,12 @@ const messages: Record<string, string> = {
 }
 export const explain = (error: unknown) => {
   const text = (error as Error).message
-  return Object.entries(messages).find(([code]) => text.includes(code))?.[1] ?? `Não foi possível concluir: ${text}`
+  const known = Object.entries(messages).find(([code]) => text.includes(code))?.[1]
+  if (known) return known
+  console.error(error) // the technical detail stays out of the screen
+  return /fetch|network/i.test(text)
+    ? 'Parece que a conexão caiu. Confira a internet e tente de novo.'
+    : 'Algo não saiu como esperado. Tente de novo em instantes.'
 }
 
 async function load(): Promise<Data> {

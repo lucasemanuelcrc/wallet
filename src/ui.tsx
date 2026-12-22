@@ -127,11 +127,13 @@ export function Select({ name, label, options, value, onChange }: {
   )
 }
 
-export function Empty({ Icon, text }: { Icon: typeof CardBoldDuotoneIcon; text: string }) {
+export function Empty({ Icon, title, text, children }: { Icon: typeof CardBoldDuotoneIcon; title: string; text: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <Icon size={44} aria-hidden="true" />
+      <span className="halo"><Icon size={40} aria-hidden="true" /></span>
+      <h3>{title}</h3>
       <p>{text}</p>
+      {children}
     </div>
   )
 }

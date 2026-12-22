@@ -209,7 +209,11 @@ dd.yellow { color: var(--yellow); }
 .search input { width: 100%; outline: none; color: var(--text); }
 .empty { display: grid; justify-items: center; gap: 0.5rem; padding: 4rem 1rem; text-align: center; color: var(--muted); }
 .empty svg { color: var(--cyan); }
-.empty h2 { color: var(--text); font-size: 1.15rem; }
+.empty h3 { color: var(--text); font-size: 1.15rem; font-weight: 500; }
+.empty p { max-width: 24rem; }
+.halo { display: grid; place-items: center; width: 5rem; height: 5rem; margin-bottom: 0.5rem; border-radius: 50%; background: rgb(255 255 255 / 0.06); }
+.empty .button, .holdings .empty .button { margin-top: 0.8rem; }
+.welcome { color: var(--muted); }
 .day { margin-top: 1.5rem; }
 .day ul { list-style: none; }
 .day li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
@@ -226,7 +230,7 @@ dd.yellow { color: var(--yellow); }
 .tile.credit { background: linear-gradient(135deg, #2b4aa8, #131e42 75%); box-shadow: 0 16px 28px -18px #000; }
 .tile span { color: var(--muted); font-size: 0.85rem; }
 .tile b { font: 1.5rem 'Young Serif', serif; font-variant-numeric: lining-nums tabular-nums; }
-dialog { width: min(26rem, calc(100% - 2rem)); margin: auto; padding: 1.5rem; color: var(--text); }
+dialog { text-align: start; width: min(26rem, calc(100% - 2rem)); margin: auto; padding: 1.5rem; color: var(--text); }
 dialog::backdrop { background: rgb(5 9 22 / 0.7); backdrop-filter: blur(4px); }
 dialog form, dialog label { display: grid; gap: 0.4rem; }
 dialog form { gap: 1rem; }

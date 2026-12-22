@@ -1,10 +1,11 @@
+import { BillListBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
 import { call, callConfirming, explain, type Data, type Invoice } from './data'
 import { formatDay, formatMonth, today } from './dates'
 import { formatCents } from './money'
 import { NewEntry } from './NewEntry'
 import { PurchaseDetails } from './PurchaseDetails'
-import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
+import { cents, DateField, Empty, Modal, MoneyField, NameField, Select, text } from './ui'
 
 const statusName: Record<Invoice['status'], string> = {
   future: 'Futura', open: 'Aberta', closed: 'Fechada', partial: 'Paga parcialmente', paid: 'Paga', overdue: 'Atrasada',
@@ -89,7 +90,7 @@ export function InvoicePage({ cardId, data, reload }: Props) {
 
       <section className="panel ledger" aria-label="Itens da fatura">
         {entries.length === 0 && payments.length === 0 ? (
-          <p className="empty">Nada nesta fatura.</p>
+          <Empty Icon={BillListBoldDuotoneIcon} title="Fatura sem compras" text="O que for comprado neste período aparece aqui." />
         ) : (
           <div className="day">
             <ul>

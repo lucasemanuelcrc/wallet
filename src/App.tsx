@@ -63,7 +63,7 @@ function Wallet() {
           </div>
         )}
         {!data ? (
-          !error && <p role="status">Carregando…</p>
+          !error && <p role="status">Organizando suas informações…</p>
         ) : root === 'fatura' ? (
           <InvoicePage key={id} cardId={id} data={data} reload={reload} />
         ) : page.path === 'extrato' ? (

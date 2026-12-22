@@ -19,7 +19,9 @@ export function StatementPage({ data, reload }: Props) {
   const [kind, setKind] = useState<Kind>('all')
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
-  const { income, expense, balance, days } = statement(lines(data), month.slice(0, 7), kind, query)
+  const all = lines(data)
+  const { income, expense, balance, days } = statement(all, month.slice(0, 7), kind, query)
+  const monthUsed = all.some((t) => t.date.startsWith(month.slice(0, 7)))
 
   const remove = async (line: Line) => {
     if (!window.confirm(`Excluir “${line.description}”?`)) return
@@ -45,9 +47,8 @@ export function StatementPage({ data, reload }: Props) {
             <AltArrowRightBoldIcon size={18} aria-hidden="true" />
           </button>
         </div>
-        <NewEntry data={data} reload={reload} />
+        {monthUsed && <NewEntry data={data} reload={reload} />}
       </header>
-      {data.accounts.length === 0 && <p className="panel notice">Cadastre uma <a className="link" href="#/contas">conta</a> para começar a lançar.</p>}
       {error && <p className="panel notice error" role="alert">{error}</p>}
 
       <dl className="panel totals">
@@ -70,7 +71,19 @@ export function StatementPage({ data, reload }: Props) {
         </div>
 
         {days.length === 0 ? (
-          <Empty Icon={BillListBoldDuotoneIcon} text="Nenhum lançamento por aqui." />
+          data.accounts.length === 0 ? (
+            <Empty Icon={BillListBoldDuotoneIcon} title="Seu extrato começa numa conta" text="Adicione uma conta para lançar o primeiro gasto ou recebimento.">
+              <a className="button" href="#/contas">Adicionar conta</a>
+            </Empty>
+          ) : monthUsed ? (
+            <Empty Icon={BillListBoldDuotoneIcon} title="Nada por este filtro" text="Tente outra palavra ou veja todos os lançamentos do mês.">
+              <button type="button" className="button" onClick={() => { setKind('all'); setQuery('') }}>Ver o mês inteiro</button>
+            </Empty>
+          ) : (
+            <Empty Icon={BillListBoldDuotoneIcon} title="Mês sem lançamentos" text="Quando algo entrar ou sair neste mês, aparece aqui.">
+              <NewEntry data={data} reload={reload} trigger="Fazer um lançamento" />
+            </Empty>
+          )
         ) : (
           days.map(([day, items]) => (
             <div key={day} className="day">

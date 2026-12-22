@@ -5,7 +5,7 @@ import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './
 
 type Props = { data: Data; reload: () => Promise<unknown> }
 
-export function NewEntry({ data, reload }: Props) {
+export function NewEntry({ data, reload, trigger }: Props & { trigger?: string }) {
   const [type, setType] = useState('expense')
   const [source, setSource] = useState('')
   const sources: [string, string][] = [
@@ -18,6 +18,7 @@ export function NewEntry({ data, reload }: Props) {
   return (
     <Modal
       title="Novo lançamento"
+      trigger={trigger}
       disabled={data.accounts.length === 0}
       onSave={async (form, id) => {
         const [kind, sourceId] = text(form, 'source').split(':')

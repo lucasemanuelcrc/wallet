@@ -6,6 +6,7 @@ import { lines } from './lines'
 import { formatCents } from './money'
 import { supabase } from './supabase'
 import { cents, Empty, Modal, MoneyField, NameField, Select, text } from './ui'
+import { goalPhrase, limitPhrase } from './voice'
 
 type Props = { data: Data; reload: () => Promise<unknown> }
 
@@ -26,10 +27,23 @@ export function PlanningPage({ data, reload }: Props) {
     save(supabase.from(table).delete().eq(column, value)).catch((e) => setError(explain(e)))
   }
 
-  const goalForm = (goal?: Goal) => (
+  const limitModal = (trigger?: string) => (
+    <Modal
+      title="Definir limite"
+      trigger={trigger}
+      onSave={(form) => save(supabase.from('category_limits').upsert(
+        { category: text(form, 'category'), cents: cents(form, 'limit') }, { onConflict: 'user_id,category' },
+      ))}
+    >
+      <Select name="category" label="Categoria" options={categories.filter((c) => c !== 'Salário').map((c) => [c, c])} />
+      <MoneyField name="limit" label="Limite mensal" min={1} />
+    </Modal>
+  )
+
+  const goalForm = (goal?: Goal, trigger?: string) => (
     <Modal
       title={goal ? 'Editar meta' : 'Criar meta'}
-      trigger={goal ? 'Editar' : undefined}
+      trigger={goal ? 'Editar' : trigger}
       className={goal ? 'link' : 'button'}
       onSave={(form, id) => save(supabase.from('goals').upsert({
         id: goal?.id ?? id, name: text(form, 'name'), target_cents: cents(form, 'target'), saved_cents: cents(form, 'saved'),
@@ -51,10 +65,12 @@ export function PlanningPage({ data, reload }: Props) {
       <section className="panel holdings">
         <div className="holdings-head">
           <h2>Metas</h2>
-          {goalForm()}
+          {goals.length > 0 && goalForm()}
         </div>
         {goals.length === 0 ? (
-          <Empty Icon={TargetBoldDuotoneIcon} text="Nenhuma meta criada." />
+          <Empty Icon={TargetBoldDuotoneIcon} title="Um objetivo de cada vez" text="Crie sua primeira meta e acompanhe o progresso sem pressa.">
+            {goalForm(undefined, 'Criar primeira meta')}
+          </Empty>
         ) : (
           <ul className="tiles">
             {goals.map((g) => (
@@ -63,6 +79,7 @@ export function PlanningPage({ data, reload }: Props) {
                 <b>{formatCents(g.saved_cents)}</b>
                 <progress max={g.target_cents} value={g.saved_cents} aria-label={`Progresso de ${g.name}`} />
                 <span>de {formatCents(g.target_cents)}</span>
+                <span>{goalPhrase(g.saved_cents, g.target_cents)}</span>
                 <div className="actions">
                   {goalForm(g)}
                   <button type="button" className="link" onClick={() => remove(g.name, 'goals', 'id', g.id)}>Excluir</button>
@@ -76,18 +93,12 @@ export function PlanningPage({ data, reload }: Props) {
       <section className="panel holdings">
         <div className="holdings-head">
           <h2>Limites por mês</h2>
-          <Modal
-            title="Definir limite"
-            onSave={(form) => save(supabase.from('category_limits').upsert(
-              { category: text(form, 'category'), cents: cents(form, 'limit') }, { onConflict: 'user_id,category' },
-            ))}
-          >
-            <Select name="category" label="Categoria" options={categories.filter((c) => c !== 'Salário').map((c) => [c, c])} />
-            <MoneyField name="limit" label="Limite mensal" min={1} />
-          </Modal>
+          {limits.length > 0 && limitModal()}
         </div>
         {limits.length === 0 ? (
-          <Empty Icon={WalletBoldDuotoneIcon} text="Nenhum limite definido." />
+          <Empty Icon={WalletBoldDuotoneIcon} title="Gastos no seu ritmo" text="Escolha quanto quer gastar numa categoria e veja quanto ainda cabe no mês.">
+            {limitModal('Definir primeiro limite')}
+          </Empty>
         ) : (
           <ul className="tiles">
             {limits.map((l) => (
@@ -96,7 +107,7 @@ export function PlanningPage({ data, reload }: Props) {
                 <b>{formatCents(spent(l.category))}</b>
                 <progress max={l.cents} value={Math.max(spent(l.category), 0)} aria-label={`Gasto em ${l.category}`} />
                 <span>de {formatCents(l.cents)} neste mês</span>
-                {spent(l.category) > l.cents && <span className="warning">Limite ultrapassado</span>}
+                <span className={spent(l.category) > l.cents ? 'warning' : undefined}>{limitPhrase(spent(l.category), l.cents)}</span>
                 <button type="button" className="link" onClick={() => remove(`o limite de ${l.category}`, 'category_limits', 'category', l.category)}>Excluir</button>
               </li>
             ))}

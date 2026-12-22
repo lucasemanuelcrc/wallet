@@ -1,20 +1,26 @@
 import { AddCircleBoldIcon, ArrowRightUpBoldIcon } from '@solar-icons/react'
 import type { Data } from './data'
+import { formatDay } from './dates'
 import { formatCents } from './money'
 import { pages } from './pages'
+import { greeting } from './voice'
 
 const todayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 export function Home({ data }: { data: Data }) {
   const total = data.accounts.reduce((sum, a) => sum + a.balance_cents, 0)
-  const bills = data.invoices.filter((i) => i.status !== 'future').reduce((sum, i) => sum + Math.max(i.remaining_cents, 0), 0)
+  const due = data.invoices.filter((i) => i.status !== 'future' && i.remaining_cents > 0)
+  const bills = due.reduce((sum, i) => sum + i.remaining_cents, 0)
+  const nextDue = due.map((i) => i.effective_due_on).sort()[0]
+  const late = due.some((i) => i.status === 'overdue')
   const empty = data.accounts.length === 0
 
   return (
     <>
       <header>
         <p className="date">{todayName.format(new Date())}</p>
-        <h1>Sua visão geral</h1>
+        <h1>{greeting(new Date().getHours())}</h1>
+        <p className="welcome">Aqui está como seu dinheiro está hoje.</p>
       </header>
 
       <div className="stack">
@@ -23,8 +29,9 @@ export function Home({ data }: { data: Data }) {
           <p className="total">{formatCents(total)}</p>
           <p>
             {empty
-              ? 'Cadastre uma conta para acompanhar seu saldo aqui.'
-              : bills > 0 ? `Faturas a pagar: ${formatCents(bills)}` : 'Nenhuma fatura a pagar.'}
+              ? 'Adicione sua primeira conta para ver o saldo aqui.'
+              : bills === 0 ? 'Nenhuma fatura a pagar por agora.'
+              : `Faturas a pagar: ${formatCents(bills)} · ${late ? 'há fatura atrasada' : `próximo vencimento em ${formatDay(nextDue)}`}`}
           </p>
           <a className="button" href={empty ? '#/contas' : '#/extrato'}>
             <AddCircleBoldIcon size={20} aria-hidden="true" />

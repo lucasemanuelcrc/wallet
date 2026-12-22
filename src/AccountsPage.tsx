@@ -39,6 +39,27 @@ export function AccountsPage({ data, reload }: Props) {
     p_closing_day: Number(form.get('closing')), p_due_day: Number(form.get('due')),
   })
 
+  const accountModal = (trigger?: string) => (
+    <Modal
+      title="Adicionar conta"
+      trigger={trigger}
+      onSave={async (form, id) => {
+        const first = accounts.length === 0
+        await save('create_account', { p_id: id, p_name: text(form, 'name'), p_kind: text(form, 'kind'), p_opening_cents: cents(form, 'balance') })
+        if (first) setOfferCard(true)
+      }}
+    >
+      <NameField placeholder="Ex.: banco ou carteira" />
+      <Select name="kind" label="Tipo" options={Object.entries(accountKinds)} />
+      <MoneyField name="balance" label="Saldo atual (opcional)" optional />
+    </Modal>
+  )
+  const cardModal = (trigger?: string) => (
+    <Modal title="Adicionar cartão" trigger={trigger} onSave={(form, id) => save('create_card', { p_id: id, ...cardArgs(form) })}>
+      {cardFields()}
+    </Modal>
+  )
+
   return (
     <>
       <header className="page-head">
@@ -68,22 +89,13 @@ export function AccountsPage({ data, reload }: Props) {
                 <DateField />
               </Modal>
             )}
-            <Modal
-              title="Adicionar conta"
-              onSave={async (form, id) => {
-                const first = accounts.length === 0
-                await save('create_account', { p_id: id, p_name: text(form, 'name'), p_kind: text(form, 'kind'), p_opening_cents: cents(form, 'balance') })
-                if (first) setOfferCard(true)
-              }}
-            >
-              <NameField placeholder="Ex.: banco ou carteira" />
-              <Select name="kind" label="Tipo" options={Object.entries(accountKinds)} />
-              <MoneyField name="balance" label="Saldo atual (opcional)" optional />
-            </Modal>
+            {accounts.length > 0 && accountModal()}
           </div>
         </div>
         {accounts.length === 0 ? (
-          <Empty Icon={WalletBoldDuotoneIcon} text="Nenhuma conta cadastrada." />
+          <Empty Icon={WalletBoldDuotoneIcon} title="Comece por onde seu dinheiro está" text="Adicione um banco ou a sua carteira. O saldo pode ficar para depois.">
+            {accountModal('Adicionar primeira conta')}
+          </Empty>
         ) : (
           <ul className="tiles">
             {accounts.map((a) => (
@@ -101,22 +113,23 @@ export function AccountsPage({ data, reload }: Props) {
 
       <section className="panel holdings">
         <div className="holdings-head">
-          <div>
-            <h2>Cartões de crédito</h2>
-            {accounts.length === 0 && <span className="hint">Cadastre uma conta antes de criar um cartão.</span>}
-          </div>
-          <Modal title="Adicionar cartão" disabled={accounts.length === 0} onSave={(form, id) => save('create_card', { p_id: id, ...cardArgs(form) })}>
-            {cardFields()}
-          </Modal>
+          <h2>Cartões de crédito</h2>
+          {cards.length > 0 && cardModal()}
         </div>
         {offerCard && cards.length === 0 && (
           <p className="notice" role="status">
-            Conta criada. Quer cadastrar um cartão de crédito agora? Use “Adicionar cartão”, ou faça isso depois.{' '}
+            Conta criada. Se quiser, já dá para cadastrar um cartão; se não, fica para depois.{' '}
             <button type="button" className="link" onClick={() => setOfferCard(false)}>Agora não</button>
           </p>
         )}
         {cards.length === 0 ? (
-          <Empty Icon={CardBoldDuotoneIcon} text="Nenhum cartão cadastrado." />
+          accounts.length === 0 ? (
+            <Empty Icon={CardBoldDuotoneIcon} title="O cartão vem depois da conta" text="Com uma conta cadastrada, você liga o cartão a ela e acompanha as faturas." />
+          ) : (
+            <Empty Icon={CardBoldDuotoneIcon} title="Faturas sem surpresa" text="Adicione um cartão para acompanhar fechamento, vencimento e limite.">
+              {cardModal('Adicionar primeiro cartão')}
+            </Empty>
+          )
         ) : (
           <ul className="tiles">
             {cards.map((c) => {
