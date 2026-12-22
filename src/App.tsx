@@ -1,11 +1,14 @@
-import { useState, useSyncExternalStore } from 'react'
-import type { Holdings } from './accounts'
+import type { Session } from '@supabase/supabase-js'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { AccountsPage } from './AccountsPage'
+import { AuthPage } from './AuthPage'
+import { useData } from './data'
 import { Home } from './Home'
+import { InvoicePage } from './InvoicePage'
 import { pages } from './pages'
-import type { Plan } from './plan'
 import { PlanningPage } from './PlanningPage'
-import { Statement } from './StatementPage'
+import { StatementPage } from './StatementPage'
+import { supabase } from './supabase'
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('hashchange', onChange)
@@ -14,11 +17,24 @@ const subscribe = (onChange: () => void) => {
 const currentPath = () => window.location.hash.replace(/^#\/?/, '')
 
 export default function App() {
-  // shortcut: lives in memory and is lost on reload; persist when the back-end exists.
-  const [holdings, setHoldings] = useState<Holdings>({ accounts: [], cards: [] })
-  const [plan, setPlan] = useState<Plan>({ goals: [], limits: [] })
+  const [session, setSession] = useState<Session | null>()
+
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (session === undefined) return null
+  // the key drops every loaded value when the user changes
+  return session ? <Wallet key={session.user.id} /> : <AuthPage />
+}
+
+function Wallet() {
+  const { data, error, reload } = useData()
   const path = useSyncExternalStore(subscribe, currentPath)
-  const page = pages.find((p) => p.path === path) ?? pages[0]
+  const [root, id] = path.split('/')
+  const page = pages.find((p) => p.path === (root === 'fatura' ? 'contas' : root)) ?? pages[0]
 
   return (
     <>
@@ -40,17 +56,28 @@ export default function App() {
           <img src="/favicon.svg" width="40" height="40" alt="" />
           Wallet
         </a>
-        {page.path === '' ? (
-          <Home />
+        {error && (
+          <div className="panel notice" role="alert">
+            <p>{error}</p>
+            <button type="button" className="link" onClick={() => void reload()}>Tentar novamente</button>
+          </div>
+        )}
+        {!data ? (
+          !error && <p role="status">Carregando…</p>
+        ) : root === 'fatura' ? (
+          <InvoicePage key={id} cardId={id} data={data} reload={reload} />
         ) : page.path === 'extrato' ? (
-          <Statement />
+          <StatementPage data={data} reload={reload} />
         ) : page.path === 'contas' ? (
-          <AccountsPage holdings={holdings} onChange={setHoldings} />
+          <AccountsPage data={data} reload={reload} />
+        ) : page.path === 'planejamento' ? (
+          <PlanningPage data={data} reload={reload} />
         ) : (
-          <PlanningPage plan={plan} onChange={setPlan} />
+          <Home data={data} />
         )}
         <footer>
           Ícones <a href="https://creativecommons.org/licenses/by/4.0/">Solar, de 480 Design (CC BY 4.0)</a>
+          <button type="button" className="link" onClick={() => void supabase.auth.signOut()}>Sair</button>
         </footer>
       </main>
     </>

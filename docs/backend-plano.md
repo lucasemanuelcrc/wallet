@@ -1,6 +1,6 @@
 # Wallet: plano do back-end
 
-Situação: **banco e regras implementados** (etapas 1 e 2 da seção 13), testados em um Postgres embutido (PGlite). Falta aplicar no Supabase, o login e ligar as telas.
+Situação: **banco e regras implementados** (etapas 1 e 2 da seção 13), testados em um Postgres embutido (PGlite). Aplicado no projeto Supabase `wallet` (ponbzcfkbzulrzstpgbv, São Paulo). Login e telas ligadas; falta validar com um usuário real.
 
 ## 1. Arquitetura
 

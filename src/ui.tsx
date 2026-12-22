@@ -1,55 +1,78 @@
-import { AddCircleBoldIcon, type CardBoldDuotoneIcon } from '@solar-icons/react'
-import { useRef, type FormEvent, type ReactNode } from 'react'
+import { type CardBoldDuotoneIcon } from '@solar-icons/react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { explain } from './data'
+import { today } from './dates'
 import { parseCents } from './money'
 
-type SectionProps = { title: string; summary?: string; action: string; fields: ReactNode; onSave: (data: FormData) => void; children: ReactNode }
+type ModalProps = {
+  title: string
+  trigger?: ReactNode
+  className?: string
+  disabled?: boolean
+  /** `id` stays the same while retrying, so the database records the request only once. */
+  onSave: (data: FormData, id: string) => Promise<unknown>
+  children: ReactNode
+}
 
-export function Section({ title, summary, action, fields, onSave, children }: SectionProps) {
+export function Modal({ title, trigger = title, className = 'button', disabled, onSave, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const id = useRef('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [round, setRound] = useState(0) // remounts the fields on each opening
+
+  const open = () => {
+    id.current = crypto.randomUUID()
+    setError('')
+    setRound((n) => n + 1)
+    dialog.current?.showModal()
+  }
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSave(new FormData(event.currentTarget))
-    event.currentTarget.reset()
-    dialog.current?.close()
+    setSaving(true)
+    setError('')
+    try {
+      await onSave(new FormData(event.currentTarget), id.current)
+      dialog.current?.close()
+    } catch (e) {
+      setError(explain(e))
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <section className="panel holdings">
-      <div className="holdings-head">
-        <div>
+    <>
+      <button type="button" className={className} disabled={disabled} onClick={open}>{trigger}</button>
+      <dialog ref={dialog} className="panel" aria-label={title}>
+        <form onSubmit={submit} key={round}>
           <h2>{title}</h2>
-          {summary && <p>{summary}</p>}
-        </div>
-        <button type="button" className="button" onClick={() => dialog.current?.showModal()}>
-          <AddCircleBoldIcon size={20} aria-hidden="true" />
-          {action}
-        </button>
-      </div>
-      {children}
-      <dialog ref={dialog} className="panel" aria-label={action}>
-        <form onSubmit={submit}>
-          <h2>{action}</h2>
-          {fields}
+          {children}
+          {error && <p className="error" role="alert">{error}</p>}
           <div className="form-actions">
             <button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
-            <button type="submit" className="button">Salvar</button>
+            <button type="submit" className="button" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
           </div>
         </form>
       </dialog>
-    </section>
+    </>
   )
 }
 
-export function NameField({ placeholder }: { placeholder: string }) {
+export const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
+/** Only for MoneyField values, which the form already validated. */
+export const cents = (data: FormData, name: string) => parseCents(text(data, name))!
+
+export function NameField({ label = 'Nome', placeholder, value }: { label?: string; placeholder?: string; value?: string }) {
   return (
     <label>
-      Nome
-      <input name="name" required maxLength={40} pattern=".*\S.*" autoComplete="off" placeholder={placeholder} />
+      {label}
+      <input name="name" required maxLength={40} pattern=".*\S.*" autoComplete="off" placeholder={placeholder} defaultValue={value} />
     </label>
   )
 }
 
-export function MoneyField({ name, label, min }: { name: string; label: string; min?: number }) {
+export function MoneyField({ name, label, min, value }: { name: string; label: string; min?: number; value?: number }) {
   return (
     <label>
       {label}
@@ -59,22 +82,46 @@ export function MoneyField({ name, label, min }: { name: string; label: string; 
         inputMode={min === undefined ? 'text' : 'decimal'}
         autoComplete="off"
         placeholder="0,00"
-        onChange={(event) => {
-          const cents = parseCents(event.target.value)
-          const valid = cents !== null && (min === undefined || cents >= min)
+        defaultValue={value === undefined ? undefined : (value / 100).toFixed(2).replace('.', ',')}
+        onInput={(event) => {
+          const input = event.currentTarget
+          const parsed = parseCents(input.value)
+          const valid = parsed !== null && (min === undefined || parsed >= min)
           const rule = min === undefined ? '' : min > 0 ? ', maior que zero' : ', sem sinal de menos'
-          event.target.setCustomValidity(valid ? '' : `Use o formato 1.234,56${rule}.`)
+          input.setCustomValidity(valid ? '' : `Use o formato 1.234,56${rule}.`)
         }}
       />
     </label>
   )
 }
 
-export function DayField({ name, label }: { name: string; label: string }) {
+export function DayField({ name, label, value }: { name: string; label: string; value?: number }) {
   return (
     <label>
       {label}
-      <input name={name} type="number" required min={1} max={31} />
+      <input name={name} type="number" required min={1} max={31} defaultValue={value} />
+    </label>
+  )
+}
+
+export function DateField({ label = 'Data', max }: { label?: string; max?: string }) {
+  return (
+    <label>
+      {label}
+      <input name="date" type="date" required min="2000-01-01" max={max} defaultValue={today()} />
+    </label>
+  )
+}
+
+export function Select({ name, label, options, value, onChange }: {
+  name: string; label: string; options: [string, string][]; value?: string; onChange?: (value: string) => void
+}) {
+  return (
+    <label>
+      {label}
+      <select name={name} required defaultValue={value} onChange={(e) => onChange?.(e.target.value)}>
+        {options.map(([option, shown]) => <option key={option} value={option}>{shown}</option>)}
+      </select>
     </label>
   )
 }

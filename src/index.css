@@ -243,6 +243,31 @@ progress::-webkit-progress-bar { background: transparent; }
 progress::-webkit-progress-value { background: var(--blue); border-radius: 999px; }
 progress::-moz-progress-bar { background: var(--blue); border-radius: 999px; }
 
+/* connected screens */
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.link { padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.toolbar { margin-block: 1rem; }
+.toolbar .button { margin: 0; }
+.page-head .button { margin: 0; }
+.notice { margin-bottom: 1rem; padding: 1rem 1.25rem; }
+.error, .warning, .tile .warning { color: #ff9b8a; }
+.hint { color: var(--muted); font-size: 0.9rem; }
+.months { max-width: max-content; overflow-x: auto; margin-bottom: 1rem; white-space: nowrap; width: 100%; }
+.day li span:first-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.day li small { color: var(--muted); }
+.day li .actions { justify-content: flex-end; font-size: 0.9rem; }
+.day li .link { color: var(--muted); }
+footer .link { margin-left: 1rem; font-size: inherit; }
+.auth { max-width: 26rem; padding-top: 4rem; }
+.auth .brand { justify-content: center; margin-bottom: 1.5rem; }
+.auth form { display: grid; gap: 1rem; padding: 1.75rem; }
+.auth label { display: grid; gap: 0.4rem; }
+.auth input { width: 100%; padding: 0.65rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.auth input:focus-visible { outline: 2px solid var(--text); }
+.auth .button { justify-content: center; margin: 0; border: 0; }
+.auth .link { justify-self: center; }
+
 @media (max-width: 52rem) {
   .totals { grid-template-columns: 1fr; gap: 0.75rem; }
   .totals div { display: flex; justify-content: space-between; align-items: center; padding-inline: 1.25rem; }

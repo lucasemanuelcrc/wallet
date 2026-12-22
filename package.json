@@ -14,6 +14,7 @@
     "@fontsource-variable/familjen-grotesk": "^5.3.1",
     "@fontsource/young-serif": "^5.3.1",
     "@solar-icons/react": "^2.8.0",
+    "@supabase/supabase-js": "^2.121.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

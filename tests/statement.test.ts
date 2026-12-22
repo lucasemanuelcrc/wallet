@@ -20,3 +20,15 @@ test('filters by kind and by text ignoring accents and case', () => {
   assert.equal(statement(data, '2026-12', 'in', '').expense, 0)
   assert.equal(statement(data, '2026-12', 'all', 'CAFE').expense, 10)
 })
+
+test('payments and transfers are neutral; refunds lower expenses', () => {
+  const s = statement(
+    [
+      tx('1', '2026-12-01', 'Compra', -1000),
+      { ...tx('2', '2026-12-02', 'Pagamento de fatura', -1000), neutral: true },
+      { ...tx('3', '2026-12-03', 'Estorno', 300), refund: true },
+    ],
+    '2026-12', 'all', '',
+  )
+  assert.deepEqual([s.income, s.expense, s.balance], [0, 700, -700])
+})

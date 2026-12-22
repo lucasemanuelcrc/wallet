@@ -1,37 +1,53 @@
 import { AltArrowLeftBoldIcon, AltArrowRightBoldIcon, BillListBoldDuotoneIcon, MagnifierBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
+import { call, explain, lines, type Data, type Line } from './data'
+import { addMonths, formatMonth, today } from './dates'
 import { formatCents } from './money'
-import { statement, type Kind, type Transaction } from './statement'
+import { NewEntry } from './NewEntry'
+import { statement, type Kind } from './statement'
+import { Empty } from './ui'
 
-const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
-const dayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+const dayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const kinds: [Kind, string][] = [['all', 'Tudo'], ['in', 'Entradas'], ['out', 'Saídas']]
 
-// shortcut: nothing is stored yet; replace with the user's transactions when the back-end exists.
-const transactions: Transaction[] = []
+type Props = { data: Data; reload: () => Promise<unknown> }
 
-export function Statement() {
-  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
+export function StatementPage({ data, reload }: Props) {
+  const [month, setMonth] = useState(() => `${today().slice(0, 7)}-01`)
   const [kind, setKind] = useState<Kind>('all')
   const [query, setQuery] = useState('')
-  const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
-  const { income, expense, balance, days } = statement(transactions, key, kind, query)
-  const step = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1))
+  const [error, setError] = useState('')
+  const { income, expense, balance, days } = statement(lines(data), month.slice(0, 7), kind, query)
+
+  // card lines are changed on the invoice page, where their effect is visible
+  const remove = async (line: Line) => {
+    if (!window.confirm(`Excluir “${line.description}”?`)) return
+    setError('')
+    try {
+      await call('delete_account_entry', { p_id: line.id })
+      await reload()
+    } catch (e) {
+      setError(explain(e))
+    }
+  }
 
   return (
     <>
       <header className="page-head">
         <h1>Extrato</h1>
         <div className="month">
-          <button type="button" onClick={() => step(-1)} aria-label="Mês anterior">
+          <button type="button" onClick={() => setMonth(addMonths(month, -1))} aria-label="Mês anterior">
             <AltArrowLeftBoldIcon size={18} aria-hidden="true" />
           </button>
-          <span aria-live="polite">{monthName.format(month)}</span>
-          <button type="button" onClick={() => step(1)} aria-label="Próximo mês">
+          <span aria-live="polite">{formatMonth(month)}</span>
+          <button type="button" onClick={() => setMonth(addMonths(month, 1))} aria-label="Próximo mês">
             <AltArrowRightBoldIcon size={18} aria-hidden="true" />
           </button>
         </div>
+        <NewEntry data={data} reload={reload} />
       </header>
+      {data.accounts.length === 0 && <p className="panel notice">Cadastre uma <a className="link" href="#/contas">conta</a> para começar a lançar.</p>}
+      {error && <p className="panel notice error" role="alert">{error}</p>}
 
       <dl className="panel totals">
         <div><dt>Entradas</dt><dd className="cyan">{formatCents(income)}</dd></div>
@@ -43,9 +59,7 @@ export function Statement() {
         <div className="tools">
           <div className="segments" role="group" aria-label="Tipo de lançamento">
             {kinds.map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>
-                {label}
-              </button>
+              <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>
             ))}
           </div>
           <label className="search">
@@ -55,20 +69,26 @@ export function Statement() {
         </div>
 
         {days.length === 0 ? (
-          <div className="empty">
-            <BillListBoldDuotoneIcon size={48} aria-hidden="true" />
-            <h2>Nenhum lançamento por aqui</h2>
-            <p>Suas entradas e saídas vão aparecer organizadas por dia.</p>
-          </div>
+          <Empty Icon={BillListBoldDuotoneIcon} text="Nenhum lançamento por aqui." />
         ) : (
           days.map(([day, items]) => (
             <div key={day} className="day">
-              <h2>{dayName.format(new Date(`${day}T00:00`))}</h2>
+              <h2>{dayName.format(new Date(day))}</h2>
               <ul>
                 {items.map((t) => (
                   <li key={t.id}>
-                    <span>{t.description}</span>
-                    <strong className={t.cents > 0 ? 'cyan' : undefined}>{formatCents(t.cents)}</strong>
+                    <span>
+                      {t.description}
+                      <small>{[t.source, t.category, t.date > today() ? 'previsto' : ''].filter(Boolean).join(' · ')}</small>
+                    </span>
+                    <span className="actions">
+                      <strong className={t.cents > 0 ? 'cyan' : undefined}>{formatCents(t.cents)}</strong>
+                      {t.entry ? (
+                        <button type="button" className="link" onClick={() => void remove(t)}>Excluir</button>
+                      ) : (
+                        <a className="link" href={`#/fatura/${data.invoices.find((i) => i.id === t.card!.invoice_id)?.card_id}`}>Fatura</a>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
