@@ -19,3 +19,16 @@ export function monthSpending({ invoices, accountEntries }: Spent, month: string
 /** Days from `date` (YYYY-MM-DD) to the end of its month, counting itself. */
 export const daysLeft = (date: string) =>
   new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0)).getUTCDate() - Number(date.slice(8)) + 1
+
+type Movement = { date: string; cents: number; category: string | null; neutral?: boolean; refund?: boolean }
+
+/** Spending of a month (YYYY-MM) per category, biggest first. Refunds give back to their category. */
+export function byCategory(movements: readonly Movement[], month: string) {
+  const totals = new Map<string, number>()
+  for (const t of movements) {
+    if (t.neutral || !t.date.startsWith(month) || (t.cents > 0 && !t.refund)) continue
+    const name = t.category ?? 'Sem categoria'
+    totals.set(name, (totals.get(name) ?? 0) - t.cents)
+  }
+  return [...totals].filter(([, total]) => total > 0).sort((a, b) => b[1] - a[1])
+}

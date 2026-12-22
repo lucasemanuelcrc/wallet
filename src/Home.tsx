@@ -21,6 +21,7 @@ export function Home({ data, reload }: { data: Data; reload: () => Promise<unkno
         <p className="welcome">Aqui está como seu dinheiro está hoje.</p>
       </header>
 
+      <div className="home">
       <div className="stack">
         <section className="panel hero" aria-labelledby="total-label">
           <h2 id="total-label">Saldo geral</h2>
@@ -45,6 +46,7 @@ export function Home({ data, reload }: { data: Data; reload: () => Promise<unkno
       <div className="below">
         <MonthBudget data={data} reload={reload} title="Seu mês" />
         <DueList data={data} />
+      </div>
       </div>
     </>
   )

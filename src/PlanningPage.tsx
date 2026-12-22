@@ -72,7 +72,10 @@ export function PlanningPage({ data, reload }: Props) {
       </header>
       {error && <p className="panel notice error" role="alert">{error}</p>}
 
-      <MonthBudget data={data} reload={reload} title="Orçamento do mês" />
+      <div className="with-side">
+      <aside className="side first">
+        <MonthBudget data={data} reload={reload} title="Orçamento do mês" />
+      </aside>
 
       <div className="columns">
         <section className="panel holdings">
@@ -129,6 +132,7 @@ export function PlanningPage({ data, reload }: Props) {
             </ul>
           )}
         </section>
+      </div>
       </div>
     </div>
   )

@@ -182,7 +182,6 @@ main { width: min(100%, 72rem); margin-inline: auto; padding: 7rem clamp(1rem, 4
 .legend dd { font-variant-numeric: tabular-nums; }
 .near { color: var(--yellow); }
 .over { color: #ff9b8a; }
-.planning > .month-budget { margin-bottom: 1.25rem; }
 .due ul { list-style: none; }
 .due li a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.65rem 0; border-bottom: 1px solid var(--line); }
 .due li small { display: block; color: var(--muted); }
@@ -313,6 +312,35 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .version { padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
 .version h3 { margin-bottom: 0.35rem; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
 .version s { color: var(--muted); }
+
+.with-side, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.with-side > * { min-width: 0; }
+.summary { display: grid; gap: 0.75rem; padding: 1.5rem; }
+.summary ul { display: grid; gap: 0.75rem; list-style: none; }
+.summary li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 1rem; }
+.summary li progress { width: 100%; }
+.summary dl { display: grid; gap: 0.5rem; }
+.summary dl div { display: flex; justify-content: space-between; gap: 1rem; }
+.summary dt { color: var(--muted); }
+.summary strong, .summary dd { font-variant-numeric: tabular-nums; }
+
+/* wide screens: the support column moves beside the content */
+@media (min-width: 80rem) {
+  main:has(.with-side, .home) { width: min(100%, 92rem); }
+  .with-side { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .side { position: sticky; top: 7rem; }
+  .with-side > .side.first { grid-column: 2; grid-row: 1; }
+  .with-side > .side.first + * { grid-column: 1; grid-row: 1; }
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.25rem; align-items: start; }
+  .home .below { grid-template-columns: minmax(0, 1fr); margin-top: 3rem; padding: 0; }
+}
+
+/* the card rings and the wallet stitching, faded into the side margins and the login screen */
+@media (min-width: 52rem) {
+  body::before, body::after { content: ''; position: fixed; z-index: -1; pointer-events: none; border-radius: 50%; }
+  body::before { left: -15rem; bottom: -13rem; width: 28rem; height: 28rem; border: 2.5rem solid rgb(91 140 255 / 0.1); box-shadow: 0 0 0 3rem transparent, 0 0 0 4.5rem rgb(91 140 255 / 0.06); }
+  body::after { right: -15rem; top: 28%; width: 24rem; height: 24rem; border: 2px dashed rgb(255 203 71 / 0.28); box-shadow: 0 0 0 2.5rem rgb(91 140 255 / 0.05); }
+}
 
 @media (max-width: 52rem) {
   .totals { grid-template-columns: 1fr; gap: 0.75rem; }

@@ -8,6 +8,7 @@ import { lines, type Line } from './lines'
 import { formatCents } from './money'
 import { NewEntry } from './NewEntry'
 import { PurchaseDetails } from './PurchaseDetails'
+import { Categories } from './SidePanels'
 import { statement, type Kind } from './statement'
 import { ask, toast } from './feedback'
 import { Empty, Menu } from './ui'
@@ -55,6 +56,8 @@ export function StatementPage({ data, reload }: Props) {
       </header>
       {error && <p className="panel notice error" role="alert">{error}</p>}
 
+      <div className="with-side">
+      <div>
       <dl className="panel totals">
         <div><dt>Entradas</dt><dd className="cyan">{formatCents(income)}</dd></div>
         <div><dt>Saídas</dt><dd className="yellow">{formatCents(expense)}</dd></div>
@@ -124,6 +127,11 @@ export function StatementPage({ data, reload }: Props) {
           ))
         )}
       </section>
+      </div>
+      <aside className="side">
+        <Categories lines={all} month={month} />
+      </aside>
+      </div>
     </>
   )
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { daysLeft, monthSpending } from '../src/budget.ts'
+import { byCategory, daysLeft, monthSpending } from '../src/budget.ts'
 import type { AccountEntry, Invoice } from '../src/data.ts'
 
 const invoice = (effective_due_on: string, total_cents: number) => ({ effective_due_on, total_cents }) as Invoice
@@ -20,4 +20,13 @@ test('only what belongs to the month is counted, once', () => {
   }
   assert.deepEqual(monthSpending(data, '2026-12'), { bills: 60000, expenses: 25000 })
   assert.deepEqual([daysLeft('2026-12-22'), daysLeft('2028-02-29'), daysLeft('2027-02-01')], [10, 1, 28])
+})
+
+test('spending per category ignores income and transfers and subtracts refunds', () => {
+  const move = (cents: number, category: string | null, extra = {}) => ({ date: '2026-12-10', cents, category, ...extra })
+  const moves = [
+    move(-5000, 'Lazer'), move(-9000, 'Moradia'), move(2000, 'Lazer', { refund: true }), move(70000, 'Salário'),
+    move(-100, null), move(-8000, 'Lazer', { neutral: true }), { date: '2026-11-30', cents: -1, category: 'Lazer' },
+  ]
+  assert.deepEqual(byCategory(moves, '2026-12'), [['Moradia', 9000], ['Lazer', 3000], ['Sem categoria', 100]])
 })

@@ -2,6 +2,8 @@ import { CardBoldDuotoneIcon, WalletBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
 import { CardArt, Pocket } from './CardArt'
 import { accountKinds, call, explain, type Card, type Data } from './data'
+import { DueList } from './DueList'
+import { Totals } from './SidePanels'
 import { formatCents } from './money'
 import { ask, toast } from './feedback'
 import { cents, DateField, DayField, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
@@ -75,6 +77,7 @@ export function AccountsPage({ data, reload }: Props) {
       </header>
       {error && <p className="panel notice error" role="alert">{error}</p>}
 
+      <div className="with-side">
       <div className="columns">
         <section className="panel holdings">
           <div className="holdings-head">
@@ -196,6 +199,11 @@ export function AccountsPage({ data, reload }: Props) {
             </ul>
           )}
         </section>
+      </div>
+      <aside className="side">
+        <Totals data={data} />
+        <DueList data={data} />
+      </aside>
       </div>
     </>
   )
