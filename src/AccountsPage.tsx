@@ -78,7 +78,7 @@ export function AccountsPage({ data, reload }: Props) {
       {error && <p className="panel notice error" role="alert">{error}</p>}
 
       <div className="with-side">
-      <div className="columns">
+      <div className="columns paired">
         <section className="panel holdings">
           <div className="holdings-head">
             <div>

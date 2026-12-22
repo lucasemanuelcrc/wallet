@@ -1,6 +1,7 @@
 import { AddCircleBoldIcon } from '@solar-icons/react'
 import type { Data } from './data'
 import { DueList } from './DueList'
+import { Goals, MonthFlow, Recent } from './HomePanels'
 import { formatCents } from './money'
 import { MonthBudget } from './MonthBudget'
 import { NewEntry } from './NewEntry'
@@ -24,8 +25,13 @@ export function Home({ data, reload }: { data: Data; reload: () => Promise<unkno
       <div className="home">
       <div className="stack">
         <section className="panel hero" aria-labelledby="total-label">
-          <h2 id="total-label">Saldo geral</h2>
-          <p className="total">{formatCents(total)}</p>
+          <div className="hero-top">
+            <div>
+              <h2 id="total-label">Saldo geral</h2>
+              <p className="total">{formatCents(total)}</p>
+            </div>
+            {!empty && <MonthFlow data={data} />}
+          </div>
           {empty && <p>Adicione sua primeira conta para ver o saldo aqui.</p>}
           {late && <p className="warning">Há fatura atrasada.</p>}
           {empty ? (
@@ -46,6 +52,10 @@ export function Home({ data, reload }: { data: Data; reload: () => Promise<unkno
       <div className="below">
         <MonthBudget data={data} reload={reload} title="Seu mês" />
         <DueList data={data} />
+      </div>
+      <div className="extra">
+        <Recent data={data} />
+        <Goals data={data} />
       </div>
       </div>
     </>

@@ -238,7 +238,7 @@ dd.yellow { color: var(--yellow); }
 .tile { display: grid; gap: 0.3rem; padding: 1.25rem; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(160deg, rgb(255 203 71 / 0.16), transparent 70%), #1a2752; }
 .tiles.drawn { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.5rem 1rem; }
 .drawn > li { display: grid; gap: 0.5rem; align-content: start; width: 100%; max-width: 23rem; }
-.plastic { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; min-height: 13.5rem; padding: 1.15rem 1.25rem; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 16px; overflow-wrap: anywhere; box-shadow: 0 16px 28px -18px #000; }
+.plastic { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; min-height: 15.5rem; padding: 1.15rem 1.25rem; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 16px; overflow-wrap: anywhere; box-shadow: 0 16px 28px -18px #000; }
 .plastic span { color: #c3cdec; font-size: 0.8rem; }
 .plastic b { display: block; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .plastic div > span { display: block; }
@@ -305,6 +305,12 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 
 .columns { display: grid; gap: 1.25rem; align-items: start; }
 .columns > .holdings { margin: 0; }
+/* accounts and cards side by side: same panel height, and the drawings start on the same line */
+@media (min-width: 68rem) {
+  .columns.paired { align-items: stretch; }
+  .paired > .holdings { display: flex; flex-direction: column; }
+  .paired .holdings-head { min-height: 6.5rem; align-content: center; }
+}
 @media (min-width: 68rem) {
   .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -323,6 +329,16 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .summary dl div { display: flex; justify-content: space-between; gap: 1rem; }
 .summary dt { color: var(--muted); }
 .summary strong, .summary dd { font-variant-numeric: tabular-nums; }
+.summary small { display: block; color: var(--muted); }
+.summary-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.hero-top { display: flex; flex-wrap: wrap; align-self: stretch; justify-content: space-between; align-items: center; gap: 1rem 2rem; }
+.flow { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
+.flow dt { color: var(--muted); font-size: 0.95rem; }
+.flow dd { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.extra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1rem; padding-inline: 1.2rem; align-items: start; }
+@media (min-width: 52rem) {
+  .extra { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
 
 /* wide screens: the support column moves beside the content */
 @media (min-width: 80rem) {
@@ -331,8 +347,9 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
   .side { position: sticky; top: 7rem; }
   .with-side > .side.first { grid-column: 2; grid-row: 1; }
   .with-side > .side.first + * { grid-column: 1; grid-row: 1; }
-  .home { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.25rem; align-items: start; }
-  .home .below { grid-template-columns: minmax(0, 1fr); margin-top: 3rem; padding: 0; }
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; grid-template-rows: auto 1fr; gap: 1.25rem; align-items: start; }
+  .home .below { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); margin-top: 3rem; padding: 0; }
+  .home .extra { margin: 0; padding: 0; }
 }
 
 /* the card rings and the wallet stitching, faded into the side margins and the login screen */
@@ -360,7 +377,7 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
   .toast { bottom: 7rem; }
   .nav a { flex: 1; flex-direction: column; justify-content: center; gap: 0.2rem; padding: 0.5rem 0.2rem; text-align: center; font-size: 0.72rem; line-height: 1.15; }
   main { padding-block: 2rem 7rem; }
-  .below { padding-inline: 0.75rem; }
+  .below, .extra { padding-inline: 0.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
