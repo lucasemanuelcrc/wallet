@@ -71,60 +71,62 @@ export function PlanningPage({ data, reload }: Props) {
       </header>
       {error && <p className="panel notice error" role="alert">{error}</p>}
 
-      <section className="panel holdings">
-        <div className="holdings-head">
-          <h2>Metas</h2>
-          {goals.length > 0 && goalForm()}
-        </div>
-        {goals.length === 0 ? (
-          <Empty Icon={TargetBoldDuotoneIcon} title="Um objetivo de cada vez" text="Crie sua primeira meta e acompanhe o progresso sem pressa.">
-            {goalForm(undefined, 'Criar primeira meta')}
-          </Empty>
-        ) : (
-          <ul className="tiles">
-            {goals.map((g) => (
-              <li key={g.id} className="tile">
-                <strong>{g.name}</strong>
-                <b>{formatCents(g.saved_cents)}</b>
-                <progress max={g.target_cents} value={g.saved_cents} aria-label={`Progresso de ${g.name}`} />
-                <span>de {formatCents(g.target_cents)}</span>
-                <span>{goalPhrase(g.saved_cents, g.target_cents)}</span>
-                <Menu label={`Mais ações de ${g.name}`}>
-                  {goalForm(g)}
-                  <button type="button" className="item" onClick={() => void remove(`Excluir a meta ${g.name}?`, 'A meta e o valor guardado nela saem do planejamento.', 'Meta excluída.', 'goals', 'id', g.id)}>Excluir</button>
-                </Menu>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="columns">
+        <section className="panel holdings">
+          <div className="holdings-head">
+            <h2>Metas</h2>
+            {goals.length > 0 && goalForm()}
+          </div>
+          {goals.length === 0 ? (
+            <Empty Icon={TargetBoldDuotoneIcon} title="Um objetivo de cada vez" text="Crie sua primeira meta e acompanhe o progresso sem pressa.">
+              {goalForm(undefined, 'Criar primeira meta')}
+            </Empty>
+          ) : (
+            <ul className="tiles">
+              {goals.map((g) => (
+                <li key={g.id} className="tile">
+                  <strong>{g.name}</strong>
+                  <b>{formatCents(g.saved_cents)}</b>
+                  <progress max={g.target_cents} value={g.saved_cents} aria-label={`Progresso de ${g.name}`} />
+                  <span>de {formatCents(g.target_cents)}</span>
+                  <span>{goalPhrase(g.saved_cents, g.target_cents)}</span>
+                  <Menu label={`Mais ações de ${g.name}`}>
+                    {goalForm(g)}
+                    <button type="button" className="item" onClick={() => void remove(`Excluir a meta ${g.name}?`, 'A meta e o valor guardado nela saem do planejamento.', 'Meta excluída.', 'goals', 'id', g.id)}>Excluir</button>
+                  </Menu>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section className="panel holdings">
-        <div className="holdings-head">
-          <h2>Limites por mês</h2>
-          {limits.length > 0 && limitModal()}
-        </div>
-        {limits.length === 0 ? (
-          <Empty Icon={WalletBoldDuotoneIcon} title="Gastos no seu ritmo" text="Escolha quanto quer gastar numa categoria e veja quanto ainda cabe no mês.">
-            {limitModal('Definir primeiro limite')}
-          </Empty>
-        ) : (
-          <ul className="tiles">
-            {limits.map((l) => (
-              <li key={l.category} className="tile">
-                <strong>{l.category}</strong>
-                <b>{formatCents(spent(l.category))}</b>
-                <progress max={l.cents} value={Math.max(spent(l.category), 0)} aria-label={`Gasto em ${l.category}`} />
-                <span>de {formatCents(l.cents)} neste mês</span>
-                <span className={spent(l.category) > l.cents ? 'warning' : undefined}>{limitPhrase(spent(l.category), l.cents)}</span>
-                <Menu label={`Mais ações do limite de ${l.category}`}>
-                  <button type="button" className="item" onClick={() => void remove(`Excluir o limite de ${l.category}?`, 'Os lançamentos continuam como estão.', 'Limite excluído.', 'category_limits', 'category', l.category)}>Excluir</button>
-                </Menu>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className="panel holdings">
+          <div className="holdings-head">
+            <h2>Limites por mês</h2>
+            {limits.length > 0 && limitModal()}
+          </div>
+          {limits.length === 0 ? (
+            <Empty Icon={WalletBoldDuotoneIcon} title="Gastos no seu ritmo" text="Escolha quanto quer gastar numa categoria e veja quanto ainda cabe no mês.">
+              {limitModal('Definir primeiro limite')}
+            </Empty>
+          ) : (
+            <ul className="tiles">
+              {limits.map((l) => (
+                <li key={l.category} className="tile">
+                  <strong>{l.category}</strong>
+                  <b>{formatCents(spent(l.category))}</b>
+                  <progress max={l.cents} value={Math.max(spent(l.category), 0)} aria-label={`Gasto em ${l.category}`} />
+                  <span>de {formatCents(l.cents)} neste mês</span>
+                  <span className={spent(l.category) > l.cents ? 'warning' : undefined}>{limitPhrase(spent(l.category), l.cents)}</span>
+                  <Menu label={`Mais ações do limite de ${l.category}`}>
+                    <button type="button" className="item" onClick={() => void remove(`Excluir o limite de ${l.category}?`, 'Os lançamentos continuam como estão.', 'Limite excluído.', 'category_limits', 'category', l.category)}>Excluir</button>
+                  </Menu>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   )
 }
