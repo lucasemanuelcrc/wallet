@@ -335,7 +335,8 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .flow { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
 .flow dt { color: var(--muted); font-size: 0.95rem; }
 .flow dd { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.extra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1rem; padding-inline: 1.2rem; align-items: start; }
+.extra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1rem; padding-inline: 1.2rem; align-items: stretch; }
+.extra > .summary { align-content: start; }
 @media (min-width: 52rem) {
   .extra { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
