@@ -78,7 +78,7 @@ export function AccountsPage({ data, reload }: Props) {
             >
               <NameField placeholder="Ex.: banco ou carteira" />
               <Select name="kind" label="Tipo" options={Object.entries(accountKinds)} />
-              <MoneyField name="balance" label="Saldo atual" />
+              <MoneyField name="balance" label="Saldo atual (opcional)" optional />
             </Modal>
           </div>
         </div>

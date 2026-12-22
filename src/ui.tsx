@@ -60,8 +60,8 @@ export function Modal({ title, trigger = title, className = 'button', disabled, 
 }
 
 export const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
-/** Only for MoneyField values, which the form already validated. */
-export const cents = (data: FormData, name: string) => parseCents(text(data, name))!
+/** Only for MoneyField values, which the form already validated; an empty optional field is zero. */
+export const cents = (data: FormData, name: string) => parseCents(text(data, name)) ?? 0
 
 export function NameField({ label = 'Nome', placeholder, value }: { label?: string; placeholder?: string; value?: string }) {
   return (
@@ -72,13 +72,13 @@ export function NameField({ label = 'Nome', placeholder, value }: { label?: stri
   )
 }
 
-export function MoneyField({ name, label, min, value }: { name: string; label: string; min?: number; value?: number }) {
+export function MoneyField({ name, label, min, value, optional }: { name: string; label: string; min?: number; value?: number; optional?: boolean }) {
   return (
     <label>
       {label}
       <input
         name={name}
-        required
+        required={!optional}
         inputMode={min === undefined ? 'text' : 'decimal'}
         autoComplete="off"
         placeholder="0,00"
@@ -86,7 +86,7 @@ export function MoneyField({ name, label, min, value }: { name: string; label: s
         onInput={(event) => {
           const input = event.currentTarget
           const parsed = parseCents(input.value)
-          const valid = parsed !== null && (min === undefined || parsed >= min)
+          const valid = (optional && !input.value.trim()) || (parsed !== null && (min === undefined || parsed >= min))
           const rule = min === undefined ? '' : min > 0 ? ', maior que zero' : ', sem sinal de menos'
           input.setCustomValidity(valid ? '' : `Use o formato 1.234,56${rule}.`)
         }}
