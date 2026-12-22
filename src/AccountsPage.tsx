@@ -1,5 +1,6 @@
 import { CardBoldDuotoneIcon, WalletBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
+import { CardArt, Pocket } from './CardArt'
 import { accountKinds, call, explain, type Card, type Data } from './data'
 import { formatCents } from './money'
 import { ask, toast } from './feedback'
@@ -106,18 +107,32 @@ export function AccountsPage({ data, reload }: Props) {
               {accountModal('Adicionar primeira conta')}
             </Empty>
           ) : (
-            <ul className="tiles">
-              {accounts.map((a) => (
-                <li key={a.id} className="tile">
-                  <span>{accountKinds[a.kind as keyof typeof accountKinds]}</span>
-                  <strong>{a.name}</strong>
-                  <b>{formatCents(a.balance_cents)}</b>
-                  {a.forecast_cents !== 0 && <span>Previsto: {formatCents(a.balance_cents + a.forecast_cents)}</span>}
-                  <Menu label={`Mais ações de ${a.name}`}>
-                    <button type="button" className="item" onClick={() => void archive('archive_account', { p_account: a.id }, a.name)}>Arquivar</button>
-                  </Menu>
-                </li>
-              ))}
+            <ul className="tiles drawn">
+              {accounts.map((a) => {
+                const linked = cards.filter((c) => c.account_id === a.id).map((c) => c.name).join(', ')
+                return (
+                  <li key={a.id}>
+                    <div className="plastic wallet">
+                      <Pocket />
+                      <div className="plastic-row">
+                        <strong>{a.name}</strong>
+                        <span>{accountKinds[a.kind as keyof typeof accountKinds]}</span>
+                      </div>
+                      <div>
+                        <span>Saldo</span>
+                        <b>{formatCents(a.balance_cents)}</b>
+                        {a.forecast_cents !== 0 && <span>Previsto {formatCents(a.balance_cents + a.forecast_cents)}</span>}
+                      </div>
+                    </div>
+                    <div className="plastic-actions">
+                      <span>{linked && `Cartão ligado: ${linked}`}</span>
+                      <Menu label={`Mais ações de ${a.name}`}>
+                        <button type="button" className="item" onClick={() => void archive('archive_account', { p_account: a.id }, a.name)}>Arquivar</button>
+                      </Menu>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>
@@ -142,21 +157,31 @@ export function AccountsPage({ data, reload }: Props) {
               </Empty>
             )
           ) : (
-            <ul className="tiles">
+            <ul className="tiles drawn">
               {cards.map((c) => {
                 const own = invoices.filter((i) => i.card_id === c.id)
                 const used = own.reduce((sum, i) => sum + i.remaining_cents, 0)
                 const open = own.find((i) => i.starts_on <= today() && today() < i.closes_on)
                 return (
-                  <li key={c.id} className="tile credit">
-                    <span>Fatura aberta</span>
-                    <strong>{c.name}</strong>
-                    <b>{formatCents(open?.remaining_cents ?? 0)}</b>
-                    <progress max={c.limit_cents || 1} value={Math.max(used, 0)} aria-label={`Limite usado de ${c.name}`} />
-                    <span>Disponível {formatCents(c.limit_cents - used)} de {formatCents(c.limit_cents)}</span>
-                    {used > c.limit_cents && <span className="warning" role="status">Limite ultrapassado</span>}
-                    <span>Fecha dia {c.closing_day} · Vence dia {c.due_day}</span>
-                    <div className="actions">
+                  <li key={c.id}>
+                    <div className="plastic credit">
+                      <div className="plastic-row">
+                        <strong>{c.name}</strong>
+                        <span>crédito</span>
+                      </div>
+                      <CardArt />
+                      <div>
+                        <span>Fatura aberta</span>
+                        <b>{formatCents(open?.remaining_cents ?? 0)}</b>
+                        <progress max={c.limit_cents || 1} value={Math.max(used, 0)} aria-label={`Limite usado de ${c.name}`} />
+                        <div className="plastic-row">
+                          <span>Disponível {formatCents(c.limit_cents - used)} de {formatCents(c.limit_cents)}</span>
+                          <span>Fecha {c.closing_day} · vence {c.due_day}</span>
+                        </div>
+                        {used > c.limit_cents && <span className="warning" role="status">Limite ultrapassado</span>}
+                      </div>
+                    </div>
+                    <div className="plastic-actions">
                       <a className="link" href={`#/fatura/${c.id}`}>Ver faturas</a>
                       <Menu label={`Mais ações de ${c.name}`}>
                         <Modal title="Editar cartão" trigger="Editar" className="item" done="Cartão atualizado." onSave={(form) => save('update_card', { p_card: c.id, ...cardArgs(form) })}>
