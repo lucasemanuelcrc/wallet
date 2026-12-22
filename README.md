@@ -30,3 +30,7 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Créditos
+
+Ícones [Solar](https://www.figma.com/community/file/1166831539721848736), de 480 Design, sob a licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

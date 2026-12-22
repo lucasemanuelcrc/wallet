@@ -325,3 +325,15 @@ test('closed invoices ask first; paid and refunded purchases only change name an
   await call('cancel_purchase', other)
   await assert.rejects(call('rename_purchase', other, 'x', null), /PURCHASE_CLOSED/)
 })
+
+test('each user keeps only their own monthly income', async () => {
+  const user = await signIn()
+  await db.query('insert into public.budgets (cents) values (160000)')
+  await db.query('insert into public.budgets (cents) values (200000) on conflict (user_id) do update set cents = excluded.cents')
+  assert.deepEqual(await rows('select user_id, cents::int as cents from public.budgets'), [{ user_id: user, cents: 200000 }])
+  await assert.rejects(db.query('update public.budgets set cents = 0'), /check/)
+  await signIn()
+  assert.deepEqual(await rows('select * from public.budgets'), [])
+  await db.exec('reset role; set role anon')
+  await assert.rejects(rows('select * from public.budgets'), /permission denied/)
+})

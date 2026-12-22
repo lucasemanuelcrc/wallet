@@ -4,6 +4,7 @@ import { categories, explain, type Data, type Goal } from './data'
 import { today } from './dates'
 import { lines } from './lines'
 import { formatCents } from './money'
+import { MonthBudget } from './MonthBudget'
 import { supabase } from './supabase'
 import { ask, toast } from './feedback'
 import { cents, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
@@ -70,6 +71,8 @@ export function PlanningPage({ data, reload }: Props) {
         <h1>Planejamento</h1>
       </header>
       {error && <p className="panel notice error" role="alert">{error}</p>}
+
+      <MonthBudget data={data} reload={reload} title="Orçamento do mês" />
 
       <div className="columns">
         <section className="panel holdings">

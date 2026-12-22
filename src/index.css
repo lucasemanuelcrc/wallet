@@ -160,39 +160,38 @@ main { width: min(100%, 72rem); margin-inline: auto; padding: 7rem clamp(1rem, 4
 .tile > .more { position: absolute; top: 0.6rem; right: 0.6rem; }
 .toast { position: fixed; inset: auto 1rem 2rem; width: fit-content; max-width: calc(100% - 2rem); margin: 0 auto; padding: 0.75rem 1.25rem; color: var(--text); border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); border-radius: 999px; background: var(--surface); box-shadow: 0 20px 40px -16px rgb(0 0 0 / 0.85); }
 
-/* shortcuts overlap the bottom edge of the balance panel */
-.shortcuts {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: -2.5rem;
-  padding-inline: 1.2rem;
-  list-style: none;
+/* the month and the due dates overlap the bottom edge of the balance panel */
+.below { position: relative; display: grid; gap: 1rem; margin-top: -2.5rem; padding-inline: 1.2rem; align-items: start; }
+@media (min-width: 52rem) {
+  .below { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
-.shortcuts li { display: grid; }
-.shortcut {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-content: start;
-  gap: 0.2rem 0.5rem;
-  padding: 1.25rem;
-  transition: translate 0.18s, border-color 0.18s;
-}
-.shortcut:hover { translate: 0 -4px; border-color: var(--tone); }
-.shortcut > svg:first-child { color: var(--tone); margin-bottom: 1.5rem; }
-.shortcut .go { color: var(--muted); }
-.shortcut strong, .shortcut span { grid-column: 1 / -1; }
-.shortcut span { color: var(--muted); font-size: 0.95rem; }
+.month-budget, .due { display: grid; gap: 0.6rem; padding: 1.5rem; }
+.month-budget .button { justify-self: start; margin-top: 0.4rem; }
+.month-budget-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.month-budget-head h2::first-letter { text-transform: uppercase; }
+.lead { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.split { display: flex; height: 0.75rem; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / 0.1); }
+.split .bills { background: var(--yellow); }
+.split .expenses { background: var(--cyan); }
+.legend { display: grid; gap: 0.35rem; }
+.legend div { display: flex; justify-content: space-between; gap: 1rem; }
+.legend dt { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+.legend dt::before { content: ''; width: 0.65rem; height: 0.65rem; border-radius: 50%; }
+.legend dt.bills::before { background: var(--yellow); }
+.legend dt.expenses::before { background: var(--cyan); }
+.legend dd { font-variant-numeric: tabular-nums; }
+.near { color: var(--yellow); }
+.over { color: #ff9b8a; }
+.planning > .month-budget { margin-bottom: 1.25rem; }
+.due ul { list-style: none; }
+.due li a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.65rem 0; border-bottom: 1px solid var(--line); }
+.due li small { display: block; color: var(--muted); }
+.due li small.over { color: #ff9b8a; }
+.due strong { font-variant-numeric: tabular-nums; }
 .blue { --tone: var(--blue); }
 .cyan { --tone: var(--cyan); }
 .yellow { --tone: var(--yellow); }
-.shortcut.panel {
-  background: linear-gradient(170deg, color-mix(in srgb, var(--tone) 18%, transparent), transparent 70%), var(--surface);
-}
 
-footer { margin-top: 3rem; color: var(--muted); font-size: 0.8rem; }
-footer a { text-decoration: underline; }
 
 /* statement */
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
@@ -275,7 +274,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .day li small { color: var(--muted); }
 .day li .actions { justify-content: flex-end; font-size: 1rem; }
 .day li .link { color: var(--muted); }
-footer .link { margin-left: 1rem; font-size: inherit; }
 .auth { max-width: 26rem; padding-top: 4rem; }
 .auth .brand { justify-content: center; margin-bottom: 1.5rem; }
 .auth form { display: grid; gap: 1rem; padding: 1.75rem; }
@@ -319,31 +317,10 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
   .toast { bottom: 7rem; }
   .nav a { flex: 1; flex-direction: column; justify-content: center; gap: 0.2rem; padding: 0.5rem 0.2rem; text-align: center; font-size: 0.72rem; line-height: 1.15; }
   main { padding-block: 2rem 7rem; }
-  .shortcuts { grid-template-columns: 1fr; padding-inline: 0.75rem; }
-  .shortcut { grid-template-columns: auto 1fr auto; align-items: center; column-gap: 1rem; padding: 1rem; }
-  .shortcut > svg:first-child { grid-row: span 2; margin: 0; }
-  .shortcut strong, .shortcut span { grid-column: 2; }
-  .shortcut strong { grid-row: 1; }
-  .shortcut .go { grid-column: 3; grid-row: 1 / span 2; }
+  .below { padding-inline: 0.75rem; }
 }
 
-.near, .tile span.near { color: var(--yellow); }
-.tile span.over { color: #ff9b8a; }
-progress.near::-webkit-progress-value { background: var(--yellow); }
-progress.near::-moz-progress-bar { background: var(--yellow); }
-progress.over::-webkit-progress-value { background: #ff9b8a; }
-progress.over::-moz-progress-bar { background: #ff9b8a; }
-progress.done::-webkit-progress-value { background: var(--cyan); }
-progress.done::-moz-progress-bar { background: var(--cyan); }
-
-.page { animation: enter 0.24s ease-out; }
-@keyframes enter { from { opacity: 0; translate: 0 8px; } }
-.loading { display: grid; gap: 1.25rem; }
-.loading p { color: var(--muted); }
-.loading span { height: 9rem; animation: breathe 1.4s ease-in-out infinite alternate; }
-@keyframes breathe { to { opacity: 0.45; } }
-
 @media (prefers-reduced-motion: reduce) {
-  .shortcut, .nav::before { transition: none !important; }
+  .nav::before { transition: none !important; }
   .page, .loading span { animation: none; }
 }

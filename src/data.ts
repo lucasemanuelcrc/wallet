@@ -23,6 +23,8 @@ export type Limit = { category: string; cents: number }
 export type Data = {
   accounts: Account[]; cards: Card[]; invoices: Invoice[]; cardEntries: CardEntry[]
   accountEntries: AccountEntry[]; purchases: Purchase[]; goals: Goal[]; limits: Limit[]
+  /** What the person receives per month, when informed. */
+  budget?: number
 }
 
 export const accountKinds = { checking: 'Conta corrente', savings: 'Poupança', cash: 'Dinheiro' } as const
@@ -86,7 +88,7 @@ async function load(): Promise<Data> {
   const cards = await all<Card>('cards', 'name')
   // creates the open invoice and moves leftover credit before reading
   await Promise.all(cards.filter((c) => !c.archived_at).map((c) => call('refresh_card', { p_card: c.id })))
-  const [accounts, invoices, cardEntries, accountEntries, purchases, goals, limits] = await Promise.all([
+  const [accounts, invoices, cardEntries, accountEntries, purchases, goals, limits, budgets] = await Promise.all([
     all<Account>('account_balances', 'name'),
     all<Invoice>('invoice_summary', 'closing_month'),
     all<CardEntry>('card_entries', 'id'),
@@ -94,8 +96,9 @@ async function load(): Promise<Data> {
     all<Purchase>('purchases', 'id'),
     all<Goal>('goals', 'name'),
     all<Limit>('category_limits', 'category'),
+    all<{ cents: number }>('budgets', 'user_id'),
   ])
-  return { accounts, cards, invoices, cardEntries, accountEntries, purchases, goals, limits }
+  return { accounts, cards, invoices, cardEntries, accountEntries, purchases, goals, limits, budget: budgets[0]?.cents }
 }
 
 export function useData() {

@@ -97,9 +97,6 @@ function Wallet() {
             <Home data={data} reload={reload} />
           )}
         </div>
-        <footer>
-          Ícones <a href="https://creativecommons.org/licenses/by/4.0/">Solar, de 480 Design (CC BY 4.0)</a>
-        </footer>
       </main>
     </>
   )
