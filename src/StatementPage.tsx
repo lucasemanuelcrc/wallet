@@ -1,9 +1,11 @@
 import { AltArrowLeftBoldIcon, AltArrowRightBoldIcon, BillListBoldDuotoneIcon, MagnifierBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
-import { call, explain, lines, type Data, type Line } from './data'
+import { call, explain, type Data } from './data'
 import { addMonths, formatMonth, today } from './dates'
+import { lines, type Line } from './lines'
 import { formatCents } from './money'
 import { NewEntry } from './NewEntry'
+import { PurchaseDetails } from './PurchaseDetails'
 import { statement, type Kind } from './statement'
 import { Empty } from './ui'
 
@@ -19,7 +21,6 @@ export function StatementPage({ data, reload }: Props) {
   const [error, setError] = useState('')
   const { income, expense, balance, days } = statement(lines(data), month.slice(0, 7), kind, query)
 
-  // card lines are changed on the invoice page, where their effect is visible
   const remove = async (line: Line) => {
     if (!window.confirm(`Excluir “${line.description}”?`)) return
     setError('')
@@ -79,12 +80,14 @@ export function StatementPage({ data, reload }: Props) {
                   <li key={t.id}>
                     <span>
                       {t.description}
-                      <small>{[t.source, t.category, t.date > today() ? 'previsto' : ''].filter(Boolean).join(' · ')}</small>
+                      <small>{[t.source, t.category, t.canceled ? 'cancelada' : '', t.date > today() ? 'previsto' : ''].filter(Boolean).join(' · ')}</small>
                     </span>
                     <span className="actions">
                       <strong className={t.cents > 0 ? 'cyan' : undefined}>{formatCents(t.cents)}</strong>
                       {t.entry ? (
                         <button type="button" className="link" onClick={() => void remove(t)}>Excluir</button>
+                      ) : t.card!.purchase_id ? (
+                        <PurchaseDetails purchaseId={t.card!.purchase_id} data={data} reload={reload} />
                       ) : (
                         <a className="link" href={`#/fatura/${data.invoices.find((i) => i.id === t.card!.invoice_id)?.card_id}`}>Fatura</a>
                       )}

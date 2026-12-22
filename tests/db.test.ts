@@ -241,3 +241,16 @@ test('a card needs an account, and users cannot see or touch each other', async 
   await assert.rejects(rows('select * from public.accounts'), /permission denied/)
   await assert.rejects(call('create_account', randomUUID(), 'x', 'cash', 0), /permission denied/)
 })
+
+test('cancelling after a paid parcel gives back exactly what was paid', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  const id = await buy(card, '2026-12-01', 60000, 3)
+  const first = (await invoices(card))[0]
+  await today('2026-12-16')
+  await call('pay_invoice', randomUUID(), first.id, account, 20000, '2026-12-16')
+  await assert.rejects(call('delete_purchase', id), /PAID_INVOICE_USE_REFUND/)
+  await call('cancel_purchase', id)
+  assert.equal((await call('refresh_card', card)).used_cents, -20000)
+  assert.deepEqual((await invoices(card)).map((i) => i.total), [20000, -20000, 0])
+})

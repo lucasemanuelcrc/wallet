@@ -268,6 +268,12 @@ footer .link { margin-left: 1rem; font-size: inherit; }
 .auth .button { justify-content: center; margin: 0; border: 0; }
 .auth .link { justify-self: center; }
 
+.details { display: grid; gap: 1rem; }
+.details ul { list-style: none; }
+.details li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.details li small { display: block; color: var(--muted); }
+dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
+
 @media (max-width: 52rem) {
   .totals { grid-template-columns: 1fr; gap: 0.75rem; }
   .totals div { display: flex; justify-content: space-between; align-items: center; padding-inline: 1.25rem; }

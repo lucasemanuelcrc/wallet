@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { call, callConfirming, explain, type CardEntry, type Data, type Invoice } from './data'
+import { call, callConfirming, explain, type Data, type Invoice } from './data'
 import { formatDay, formatMonth, today } from './dates'
 import { formatCents } from './money'
 import { NewEntry } from './NewEntry'
+import { PurchaseDetails } from './PurchaseDetails'
 import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
 
 const statusName: Record<Invoice['status'], string> = {
@@ -33,30 +34,6 @@ export function InvoicePage({ cardId, data, reload }: Props) {
     if (!window.confirm(question)) return
     setError('')
     run().catch((e) => setError(explain(e)))
-  }
-
-  const purchaseActions = (entry: CardEntry) => {
-    const purchase = entry.purchase_id ? purchases.get(entry.purchase_id) : undefined
-    if (!purchase || entry.kind !== 'purchase' || purchase.canceled_at) return null
-    return (
-      <>
-        <Modal
-          title="Estornar compra"
-          trigger="Estornar"
-          className="link"
-          onSave={(form, id) => save('refund_purchase', { p_id: id, p_purchase: purchase.id, p_cents: cents(form, 'amount'), p_processed_on: text(form, 'date') }, true)}
-        >
-          <MoneyField name="amount" label="Valor estornado" min={1} />
-          <DateField label="Data em que o banco processou" max={today()} />
-        </Modal>
-        <button type="button" className="link" onClick={() => act('Cancelar a compra? As parcelas futuras são anuladas e o já cobrado vira crédito.', () => save('cancel_purchase', { p_purchase: purchase.id }))}>
-          Cancelar
-        </button>
-        <button type="button" className="link" onClick={() => act('Excluir um lançamento feito por engano? Todas as parcelas saem.', () => save('delete_purchase', { p_purchase: purchase.id }, true))}>
-          Excluir
-        </button>
-      </>
-    )
   }
 
   return (
@@ -127,7 +104,7 @@ export function InvoicePage({ cardId, data, reload }: Props) {
                     </span>
                     <span className="actions">
                       <strong className={e.cents < 0 ? 'cyan' : undefined}>{formatCents(e.cents)}</strong>
-                      {purchaseActions(e)}
+                      {e.purchase_id && <PurchaseDetails purchaseId={e.purchase_id} data={data} reload={reload} />}
                     </span>
                   </li>
                 )

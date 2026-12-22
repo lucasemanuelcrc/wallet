@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { addMonths } from './dates'
-import type { Transaction } from './statement'
 import { supabase } from './supabase'
 
 export type Account = { id: string; name: string; kind: string; balance_cents: number; forecast_cents: number }
@@ -17,7 +15,7 @@ export type AccountEntry = {
   id: string; account_id: string; kind: string; cents: number; occurred_on: string
   description: string; category: string | null; invoice_id: string | null
 }
-export type Purchase = { id: string; card_id: string; category: string | null; total_cents: number; installments: number; canceled_at: string | null }
+export type Purchase = { id: string; card_id: string; purchased_on: string; description: string; category: string | null; total_cents: number; installments: number; canceled_at: string | null }
 export type Goal = { id: string; name: string; target_cents: number; saved_cents: number }
 export type Limit = { category: string; cents: number }
 
@@ -100,33 +98,4 @@ export function useData() {
   )
   useEffect(() => { void reload() }, [reload])
   return { data, error, reload }
-}
-
-export type Line = Transaction & { category: string | null; source: string; entry?: AccountEntry; card?: CardEntry }
-
-/** Every movement as one list. Parcel k of a purchase shows k-1 months after the purchase. */
-export function lines(data: Data): Line[] {
-  const accountName = new Map(data.accounts.map((a) => [a.id, a.name]))
-  const invoiceCard = new Map(data.invoices.map((i) => [i.id, i.card_id]))
-  const cardName = new Map(data.cards.map((c) => [c.id, c.name]))
-  const purchases = new Map(data.purchases.map((p) => [p.id, p]))
-
-  const fromAccounts = data.accountEntries.map((e): Line => ({
-    id: e.id, date: e.occurred_on, description: e.description, cents: e.cents, category: e.category,
-    neutral: e.kind !== 'income' && e.kind !== 'expense',
-    source: accountName.get(e.account_id) ?? 'Conta arquivada', entry: e,
-  }))
-  // carried balances, credits and opening balances move debt between invoices: not spending
-  const fromCards = data.cardEntries
-    .filter((e) => e.kind === 'purchase' || e.kind === 'refund' || e.kind === 'fee')
-    .map((e): Line => {
-      const purchase = e.purchase_id ? purchases.get(e.purchase_id) : undefined
-      const parcels = purchase && purchase.installments > 1 && e.kind === 'purchase' ? ` (${e.installment}/${purchase.installments})` : ''
-      return {
-        id: e.id, date: addMonths(e.occurred_on, (e.installment ?? 1) - 1), description: e.description + parcels,
-        cents: -e.cents, refund: e.kind === 'refund', category: purchase?.category ?? null,
-        source: cardName.get(invoiceCard.get(e.invoice_id)!) ?? 'Cartão', card: e,
-      }
-    })
-  return [...fromAccounts, ...fromCards]
 }
