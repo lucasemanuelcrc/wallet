@@ -144,11 +144,11 @@ export function DayField({ name, label, value }: { name: string; label: string; 
   )
 }
 
-export function DateField({ label = 'Data', max }: { label?: string; max?: string }) {
+export function DateField({ label = 'Data', max, value }: { label?: string; max?: string; value?: string }) {
   return (
     <label>
       {label}
-      <input name="date" type="date" required min="2000-01-01" max={max} defaultValue={today()} />
+      <input name="date" type="date" required min="2000-01-01" max={max} defaultValue={value ?? today()} />
     </label>
   )
 }

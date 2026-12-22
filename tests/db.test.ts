@@ -254,3 +254,74 @@ test('cancelling after a paid parcel gives back exactly what was paid', async ()
   assert.equal((await call('refresh_card', card)).used_cents, -20000)
   assert.deepEqual((await invoices(card)).map((i) => i.total), [20000, -20000, 0])
 })
+
+const purchaseParts = (id: string) =>
+  rows(`select e.installment, e.cents::int as cents, to_char(i.closing_month, 'YYYY-MM') as month
+          from public.card_entries e join public.invoices i on i.id = e.invoice_id
+         where e.purchase_id = $1 and e.kind = 'purchase' order by e.installment`, [id])
+
+test('editing an entry and a transfer moves balances and keeps the previous version', async () => {
+  await today('2026-12-22')
+  const { account } = await setup()
+  const other = randomUUID()
+  await call('create_account', other, 'Outra', 'cash', 0)
+  const entry = randomUUID()
+  await call('add_account_entry', entry, account, -5000, '2026-12-20', 'Mercado', 'Alimentação')
+  await call('update_account_entry', entry, other, -4500, '2026-12-21', 'Feira', 'Alimentação')
+  await call('update_account_entry', entry, other, -4500, '2026-12-21', 'Feira', 'Alimentação') // retry
+  assert.deepEqual([await balance(account), await balance(other)], [500000, -4500])
+  const versions = await rows(`select old_row->>'description' as description from public.audit_log where old_row->>'id' = $1`, [entry])
+  assert.deepEqual(versions, [{ description: 'Mercado' }])
+
+  const transfer = randomUUID()
+  await call('transfer', transfer, account, other, 10000, '2026-12-20', 'Transferência')
+  await call('update_transfer', transfer, other, account, 2000, '2026-12-20', 'Ajuste')
+  assert.deepEqual([await balance(account), await balance(other)], [502000, -6500])
+  await assert.rejects(call('update_account_entry', transfer, account, -1, '2026-12-20', 'x', null), /ENTRY_NOT_FOUND/)
+  await assert.rejects(call('update_transfer', transfer, account, account, 1, '2026-12-20', 'x'), /INVALID_AMOUNT/)
+
+  await signIn()
+  await assert.rejects(call('update_account_entry', entry, other, -1, '2026-12-20', 'x', null), /ENTRY_NOT_FOUND/)
+})
+
+test('editing a purchase recalculates its parcels, also on another card', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  const second = randomUUID()
+  await call('create_card', second, account, 'Outro', 100000, 5, 12)
+  const id = await buy(card, '2026-12-01', 60000, 3)
+  await call('update_purchase', id, card, '2026-12-01', 10000, 3)
+  assert.deepEqual((await purchaseParts(id)).map((p) => p.cents), [3334, 3333, 3333])
+  await call('update_purchase', id, second, '2026-12-01', 10000, 2)
+  assert.deepEqual(await purchaseParts(id), [
+    { installment: 1, cents: 5000, month: '2026-12' },
+    { installment: 2, cents: 5000, month: '2027-01' },
+  ])
+  assert.equal((await call('refresh_card', card)).used_cents, 0)
+  await call('rename_purchase', id, 'Geladeira', 'Moradia')
+  assert.equal((await rows('select description from public.card_entries where purchase_id = $1 limit 1', [id]))[0].description, 'Geladeira')
+})
+
+test('closed invoices ask first; paid and refunded purchases only change name and category', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  const id = await buy(card, '2026-12-01', 30000, 3)
+  const other = await buy(card, '2026-12-01', 5000)
+  const first = (await invoices(card))[0]
+  await today('2026-12-16')
+  await assert.rejects(call('update_purchase', id, card, '2026-12-01', 33000, 3), /CONFIRM_CLOSED_INVOICE/)
+  // a partial payment must not make the parcel jump to the open invoice while it is being rewritten
+  await call('pay_invoice', randomUUID(), first.id, account, 6000, '2026-12-16')
+  await call('update_purchase', id, card, '2026-12-01', 33000, 3, true)
+  assert.deepEqual((await purchaseParts(id)).map((p) => p.month), ['2026-12', '2027-01', '2027-02'])
+
+  await call('pay_invoice', randomUUID(), first.id, account, 10000, '2026-12-16')
+  await assert.rejects(call('update_purchase', id, card, '2026-12-01', 1000, 1, true), /PAID_INVOICE_USE_REFUND/)
+  await call('rename_purchase', id, 'Sofá', 'Moradia')
+
+  const open = await buy(card, '2026-12-16', 2000)
+  await call('refund_purchase', randomUUID(), open, 500, '2026-12-16')
+  await assert.rejects(call('update_purchase', open, card, '2026-12-16', 3000, 1), /PURCHASE_REFUNDED/)
+  await call('cancel_purchase', other)
+  await assert.rejects(call('rename_purchase', other, 'x', null), /PURCHASE_CLOSED/)
+})

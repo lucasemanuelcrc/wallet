@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { call, callConfirming, explain, type Data, type Invoice } from './data'
+import { call, callConfirming, categories, explain, type Data, type Invoice } from './data'
 import { formatDay, formatMonth, today } from './dates'
+import { History } from './History'
 import { formatCents } from './money'
 import { ask, toast } from './feedback'
-import { cents, DateField, Modal, MoneyField, text } from './ui'
+import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
 
 type Props = { purchaseId: string; data: Data; reload: () => Promise<unknown> }
 
@@ -25,6 +26,8 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
   const parcels = entries.filter((e) => e.kind === 'purchase').sort((a, b) => a.installment! - b.installment!)
   const refunded = -entries.filter((e) => e.kind === 'refund').reduce((sum, e) => sum + e.cents, 0)
   const paid = entries.some((e) => settled(invoices.get(e.invoice_id)!))
+  // with a paid parcel or a refund, only what changes no amount can still be edited
+  const amountsLocked = paid || refunded > 0
 
   const run = async (title: string, warning: string, label: string, done: string, action: () => Promise<unknown>) => {
     if (!(await ask(title, warning, label))) return
@@ -73,8 +76,42 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
             {paid && <p className="hint">Há parcela em fatura já paga, então a compra só pode ser estornada.</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <div className="actions">
+              <History table="purchases" current={purchase} data={data} className="link" />
               {!purchase.canceled_at && (
                 <>
+                  <Modal
+                    title="Editar compra"
+                    trigger="Editar"
+                    className="link"
+                    done="Compra atualizada."
+                    onSave={async (form) => {
+                      // amounts first: if that is refused or not confirmed, nothing has changed yet
+                      if (!amountsLocked) {
+                        await callConfirming('update_purchase', {
+                          p_purchase: purchaseId, p_card: text(form, 'card'), p_date: text(form, 'date'),
+                          p_total_cents: cents(form, 'amount'), p_installments: Number(form.get('installments')),
+                        })
+                      }
+                      await call('rename_purchase', { p_purchase: purchaseId, p_description: text(form, 'name'), p_category: text(form, 'category') })
+                      await reload()
+                    }}
+                  >
+                    <NameField label="Descrição" value={purchase.description} />
+                    <Select name="category" label="Categoria" options={categories.map((c) => [c, c])} value={purchase.category ?? 'Outros'} />
+                    {amountsLocked ? (
+                      <p className="hint">Há parcela paga ou estorno, então valor, data, parcelas e cartão não mudam.</p>
+                    ) : (
+                      <>
+                        <Select name="card" label="Cartão" options={data.cards.filter((c) => !c.archived_at).map((c) => [c.id, c.name])} value={purchase.card_id} />
+                        <MoneyField name="amount" label="Valor total da compra" min={1} value={purchase.total_cents} />
+                        <label>
+                          Parcelas
+                          <input name="installments" type="number" required min={parcels[0]?.installment ?? 1} max={99} defaultValue={purchase.installments} />
+                        </label>
+                        <DateField value={purchase.purchased_on} max={today()} />
+                      </>
+                    )}
+                  </Modal>
                   <button type="button" className="link" disabled={busy} onClick={() => void run(
                     'Cancelar e estornar a compra?', 'As parcelas futuras são anuladas e o que já entrou em fatura vira crédito no cartão.', 'Estornar', 'Compra cancelada e estornada.',
                     () => call('cancel_purchase', { p_purchase: purchaseId }),

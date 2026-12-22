@@ -14,7 +14,7 @@ export type CardEntry = {
 }
 export type AccountEntry = {
   id: string; account_id: string; kind: string; cents: number; occurred_on: string
-  description: string; category: string | null; invoice_id: string | null
+  description: string; category: string | null; invoice_id: string | null; transfer_id: string | null
 }
 export type Purchase = { id: string; card_id: string; purchased_on: string; description: string; category: string | null; total_cents: number; installments: number; canceled_at: string | null }
 export type Goal = { id: string; name: string; target_cents: number; saved_cents: number }
@@ -58,6 +58,7 @@ export async function callConfirming(fn: string, args: Record<string, unknown>) 
 
 const messages: Record<string, string> = {
   CANCELLED: 'Tudo bem, nada foi gravado.',
+  PURCHASE_REFUNDED: 'Essa compra já tem estorno. Dá para mudar apenas o nome e a categoria.',
   INVALID_AMOUNT: 'Confira o valor e o número de parcelas.',
   INVALID_DATE: 'Confira a data. Compras no cartão não podem ser no futuro.',
   ACCOUNT_HAS_CARDS: 'Essa conta ainda tem cartão ligado. Arquive o cartão primeiro.',

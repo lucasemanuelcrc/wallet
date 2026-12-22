@@ -1,6 +1,8 @@
 import { AltArrowLeftBoldIcon, AltArrowRightBoldIcon, BillListBoldDuotoneIcon, MagnifierBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
 import { call, explain, type Data } from './data'
+import { EditEntry } from './EditEntry'
+import { History } from './History'
 import { addMonths, formatMonth, today } from './dates'
 import { lines, type Line } from './lines'
 import { formatCents } from './money'
@@ -101,6 +103,12 @@ export function StatementPage({ data, reload }: Props) {
                       <strong className={t.cents > 0 ? 'cyan' : undefined}>{formatCents(t.cents)}</strong>
                       {t.entry ? (
                         <Menu label={`Mais ações de ${t.description}`}>
+                          {t.entry.kind !== 'invoice_payment' && (
+                            <>
+                              <EditEntry entry={t.entry} data={data} reload={reload} />
+                              <History table="account_entries" current={t.entry} data={data} className="item" />
+                            </>
+                          )}
                           <button type="button" className="item" onClick={() => void remove(t)}>Excluir</button>
                         </Menu>
                       ) : t.card!.purchase_id ? (
