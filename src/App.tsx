@@ -76,19 +76,27 @@ function Wallet() {
             <button type="button" className="link" onClick={() => void reload()}>Tentar novamente</button>
           </div>
         )}
-        {!data ? (
-          !error && <p role="status">Organizando suas informações…</p>
-        ) : root === 'fatura' ? (
-          <InvoicePage key={id} cardId={id} data={data} reload={reload} />
-        ) : page.path === 'extrato' ? (
-          <StatementPage data={data} reload={reload} />
-        ) : page.path === 'contas' ? (
-          <AccountsPage data={data} reload={reload} />
-        ) : page.path === 'planejamento' ? (
-          <PlanningPage data={data} reload={reload} />
-        ) : (
-          <Home data={data} />
-        )}
+        <div className="page" key={path}>
+          {!data ? (
+            !error && (
+              <div className="loading" role="status">
+                <p>Organizando suas informações…</p>
+                <span className="panel" />
+                <span className="panel" />
+              </div>
+            )
+          ) : root === 'fatura' ? (
+            <InvoicePage key={id} cardId={id} data={data} reload={reload} />
+          ) : page.path === 'extrato' ? (
+            <StatementPage data={data} reload={reload} />
+          ) : page.path === 'contas' ? (
+            <AccountsPage data={data} reload={reload} />
+          ) : page.path === 'planejamento' ? (
+            <PlanningPage data={data} reload={reload} />
+          ) : (
+            <Home data={data} reload={reload} />
+          )}
+        </div>
         <footer>
           Ícones <a href="https://creativecommons.org/licenses/by/4.0/">Solar, de 480 Design (CC BY 4.0)</a>
         </footer>

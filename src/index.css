@@ -135,7 +135,7 @@ main { width: min(100%, 72rem); margin-inline: auto; padding: 7rem clamp(1rem, 4
     radial-gradient(30rem 18rem at 100% 0%, rgb(91 140 255 / 0.35), transparent 70%),
     var(--surface);
 }
-.hero p { color: var(--muted); }
+.hero > p { color: var(--muted); }
 .hero .total {
   font-size: clamp(2.8rem, 9vw, 4.8rem);
   color: var(--text);
@@ -323,6 +323,23 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
   .shortcut .go { grid-column: 3; grid-row: 1 / span 2; }
 }
 
+.near, .tile span.near { color: var(--yellow); }
+.tile span.over { color: #ff9b8a; }
+progress.near::-webkit-progress-value { background: var(--yellow); }
+progress.near::-moz-progress-bar { background: var(--yellow); }
+progress.over::-webkit-progress-value { background: #ff9b8a; }
+progress.over::-moz-progress-bar { background: #ff9b8a; }
+progress.done::-webkit-progress-value { background: var(--cyan); }
+progress.done::-moz-progress-bar { background: var(--cyan); }
+
+.page { animation: enter 0.24s ease-out; }
+@keyframes enter { from { opacity: 0; translate: 0 8px; } }
+.loading { display: grid; gap: 1.25rem; }
+.loading p { color: var(--muted); }
+.loading span { height: 9rem; animation: breathe 1.4s ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity: 0.45; } }
+
 @media (prefers-reduced-motion: reduce) {
   .shortcut, .nav::before { transition: none !important; }
+  .page, .loading span { animation: none; }
 }

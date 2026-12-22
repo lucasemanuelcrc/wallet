@@ -2,12 +2,13 @@ import { AddCircleBoldIcon, ArrowRightUpBoldIcon } from '@solar-icons/react'
 import type { Data } from './data'
 import { formatDay } from './dates'
 import { formatCents } from './money'
+import { NewEntry } from './NewEntry'
 import { pages } from './pages'
 import { greeting } from './voice'
 
 const todayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 
-export function Home({ data }: { data: Data }) {
+export function Home({ data, reload }: { data: Data; reload: () => Promise<unknown> }) {
   const total = data.accounts.reduce((sum, a) => sum + a.balance_cents, 0)
   const due = data.invoices.filter((i) => i.status !== 'future' && i.remaining_cents > 0)
   const bills = due.reduce((sum, i) => sum + i.remaining_cents, 0)
@@ -33,10 +34,18 @@ export function Home({ data }: { data: Data }) {
               : bills === 0 ? 'Nenhuma fatura a pagar por agora.'
               : `Faturas a pagar: ${formatCents(bills)} · ${late ? 'há fatura atrasada' : `próximo vencimento em ${formatDay(nextDue)}`}`}
           </p>
-          <a className="button" href={empty ? '#/contas' : '#/extrato'}>
-            <AddCircleBoldIcon size={20} aria-hidden="true" />
-            {empty ? 'Adicionar conta' : 'Novo lançamento'}
-          </a>
+          {empty ? (
+            <a className="button" href="#/contas">
+              <AddCircleBoldIcon size={20} aria-hidden="true" />
+              Adicionar conta
+            </a>
+          ) : (
+            <NewEntry
+              data={data}
+              reload={reload}
+              trigger={<><AddCircleBoldIcon size={20} aria-hidden="true" />Novo lançamento</>}
+            />
+          )}
         </section>
       </div>
 

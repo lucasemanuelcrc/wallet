@@ -7,7 +7,7 @@ import { formatCents } from './money'
 import { supabase } from './supabase'
 import { ask, toast } from './feedback'
 import { cents, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
-import { goalPhrase, limitPhrase } from './voice'
+import { goalPhrase, limitPhrase, limitTone } from './voice'
 
 type Props = { data: Data; reload: () => Promise<unknown> }
 
@@ -87,7 +87,7 @@ export function PlanningPage({ data, reload }: Props) {
                 <li key={g.id} className="tile">
                   <strong>{g.name}</strong>
                   <b>{formatCents(g.saved_cents)}</b>
-                  <progress max={g.target_cents} value={g.saved_cents} aria-label={`Progresso de ${g.name}`} />
+                  <progress className={g.saved_cents >= g.target_cents ? 'done' : undefined} max={g.target_cents} value={g.saved_cents} aria-label={`Progresso de ${g.name}`} />
                   <span>de {formatCents(g.target_cents)}</span>
                   <span>{goalPhrase(g.saved_cents, g.target_cents)}</span>
                   <Menu label={`Mais ações de ${g.name}`}>
@@ -115,9 +115,9 @@ export function PlanningPage({ data, reload }: Props) {
                 <li key={l.category} className="tile">
                   <strong>{l.category}</strong>
                   <b>{formatCents(spent(l.category))}</b>
-                  <progress max={l.cents} value={Math.max(spent(l.category), 0)} aria-label={`Gasto em ${l.category}`} />
+                  <progress className={limitTone(spent(l.category), l.cents)} max={l.cents} value={Math.max(spent(l.category), 0)} aria-label={`Gasto em ${l.category}`} />
                   <span>de {formatCents(l.cents)} neste mês</span>
-                  <span className={spent(l.category) > l.cents ? 'warning' : undefined}>{limitPhrase(spent(l.category), l.cents)}</span>
+                  <span className={limitTone(spent(l.category), l.cents)}>{limitPhrase(spent(l.category), l.cents)}</span>
                   <Menu label={`Mais ações do limite de ${l.category}`}>
                     <button type="button" className="item" onClick={() => void remove(`Excluir o limite de ${l.category}?`, 'Os lançamentos continuam como estão.', 'Limite excluído.', 'category_limits', 'category', l.category)}>Excluir</button>
                   </Menu>

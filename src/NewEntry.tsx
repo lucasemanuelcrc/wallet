@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { call, callConfirming, categories, type Data } from './data'
 import { formatMonth, today } from './dates'
 import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
 
 type Props = { data: Data; reload: () => Promise<unknown> }
 
-export function NewEntry({ data, reload, trigger }: Props & { trigger?: string }) {
+export function NewEntry({ data, reload, trigger }: Props & { trigger?: ReactNode }) {
   const [type, setType] = useState('expense')
   const [source, setSource] = useState('')
   const sources: [string, string][] = [
