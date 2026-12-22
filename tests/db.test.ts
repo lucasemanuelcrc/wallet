@@ -1,0 +1,243 @@
+// Runs the real migration on an in-process Postgres (PGlite) with a stand-in for Supabase Auth.
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
+import test, { before } from 'node:test'
+import { PGlite } from '@electric-sql/pglite'
+
+const db = new PGlite()
+const migrations = new URL('../supabase/migrations/', import.meta.url)
+
+before(async () => {
+  await db.exec(`
+    create role anon; create role authenticated;
+    create schema auth;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    grant usage on schema auth, public to authenticated, anon;
+    grant execute on function auth.uid() to authenticated, anon;
+  `)
+  for (const file of readdirSync(migrations).sort()) await db.exec(readFileSync(new URL(file, migrations), 'utf8'))
+  await db.exec(`create or replace function private.app_today() returns date language sql stable as
+    $$ select current_setting('test.today')::date $$`)
+})
+
+const today = (date: string) => db.exec(`set test.today = '${date}'`)
+
+async function signIn() {
+  const user = randomUUID()
+  await db.exec('reset role')
+  await db.query('insert into auth.users values ($1)', [user])
+  await db.exec(`set test.uid = '${user}'; set role authenticated`)
+  return user
+}
+
+async function call(fn: string, ...args: unknown[]) {
+  const slots = args.map((_, i) => `$${i + 1}`).join(', ')
+  const { rows } = await db.query<{ result: any }>(`select public.${fn}(${slots}) as result`, args)
+  return rows[0].result
+}
+
+const rows = async (sql: string, params: unknown[] = []) => (await db.query<any>(sql, params)).rows
+
+async function setup(closing = 15, due = 22, limit = 100000) {
+  const user = await signIn()
+  const account = randomUUID()
+  const card = randomUUID()
+  await call('create_account', account, 'Banco', 'checking', 500000)
+  await call('create_card', card, account, 'Cartão', limit, closing, due)
+  return { user, account, card }
+}
+
+async function buy(card: string, date: string, cents: number, parts = 1, confirm = false, id = randomUUID()) {
+  await call('register_purchase', id, card, date, 'Compra', 'Lazer', cents, parts, confirm)
+  return id
+}
+
+const invoices = (card: string) =>
+  rows(
+    `select id, to_char(closing_month, 'YYYY-MM') as month, to_char(starts_on, 'YYYY-MM-DD') as starts,
+            to_char(closes_on, 'YYYY-MM-DD') as closes, to_char(effective_due_on, 'YYYY-MM-DD') as due,
+            total_cents::int as total, remaining_cents::int as remaining, status
+       from public.invoice_summary where card_id = $1 order by closing_month`,
+    [card],
+  )
+const invoice = async (card: string, month: string) => (await invoices(card)).find((i) => i.month === month)
+const balance = async (account: string) =>
+  Number((await rows('select balance_cents from public.account_balances where id = $1', [account]))[0].balance_cents)
+
+test('a purchase on the closing day goes to the next invoice; the due date skips the weekend', async () => {
+  await today('2026-12-22')
+  const { card } = await setup(10, 17)
+  await buy(card, '2026-12-09', 100, 1, true)
+  await buy(card, '2026-12-10', 200)
+  assert.equal((await invoice(card, '2026-12')).total, 100)
+  const next = await invoice(card, '2027-01')
+  assert.deepEqual([next.total, next.starts, next.closes, next.due], [200, '2026-12-10', '2027-01-10', '2027-01-18'])
+})
+
+test('short months, leap year and holidays keep a chain without gaps', async () => {
+  await today('2028-04-20')
+  const { card } = await setup(31, 5)
+  await buy(card, '2028-01-31', 100, 4, true)
+  const list = await invoices(card)
+  assert.deepEqual(list.map((i) => i.closes), ['2028-02-29', '2028-03-31', '2028-04-30', '2028-05-31'])
+  list.slice(1).forEach((i, k) => assert.equal(i.starts, list[k].closes))
+  // Carnival 2027: Monday 8 and Tuesday 9 February
+  const [{ day }] = await (async () => {
+    await db.exec('reset role')
+    return rows(`select to_char(private.business_day(date '2027-02-06'), 'YYYY-MM-DD') as day`)
+  })()
+  assert.equal(day, '2027-02-10')
+})
+
+test('installments add up exactly and use the whole limit at once, without blocking', async () => {
+  await today('2026-12-02')
+  const { card } = await setup(15, 22, 5000)
+  const id = randomUUID()
+  const result = await call('register_purchase', id, card, '2026-12-01', 'TV', null, 10000, 3)
+  assert.deepEqual([result.used_cents, result.available_cents, result.over_limit], [10000, -5000, true])
+  const list = await invoices(card)
+  assert.deepEqual(list.map((i) => [i.month, i.total, i.status]), [
+    ['2026-12', 3334, 'open'], ['2027-01', 3333, 'future'], ['2027-02', 3333, 'future'],
+  ])
+})
+
+test('sending the same request twice records it once', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  const id = await buy(card, '2026-12-01', 900)
+  await buy(card, '2026-12-01', 900, 1, false, id)
+  const invoiceId = (await invoices(card))[0].id
+  const payment = randomUUID()
+  await call('pay_invoice', payment, invoiceId, account, 900, '2026-12-02')
+  await call('pay_invoice', payment, invoiceId, account, 900, '2026-12-02')
+  assert.equal((await invoices(card))[0].total, 900)
+  assert.equal(await balance(account), 500000 - 900)
+})
+
+test('payments leave the account, are not spending, and drive the invoice status', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  await buy(card, '2026-12-01', 1000)
+  await today('2026-12-16')
+  const { id } = (await invoices(card))[0]
+  assert.equal((await invoices(card))[0].status, 'closed')
+
+  await call('pay_invoice', randomUUID(), id, account, 400, '2026-12-16')
+  assert.deepEqual([(await invoices(card))[0].status, (await invoices(card))[0].remaining], ['partial', 600])
+
+  await today('2026-12-23') // due 22 December
+  assert.equal((await invoices(card))[0].status, 'overdue')
+  assert.equal((await invoices(card)).length, 1, 'the balance does not move by itself')
+
+  await call('carry_balance', randomUUID(), id, 600)
+  await call('add_card_charge', randomUUID(), card, '2026-12-23', 'Juros', 50)
+  const [old, next] = await invoices(card)
+  assert.deepEqual([old.status, old.remaining, next.total], ['paid', 0, 650])
+  const [{ spent }] = await rows('select sum(cents)::int as spent from public.spending')
+  assert.equal(spent, 1050, 'purchase and interest only')
+  assert.equal(await balance(account), 500000 - 400)
+})
+
+test('a late purchase needs confirmation on a closed invoice and moves forward when it is paid', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  await buy(card, '2026-12-01', 1000)
+  await today('2026-12-18')
+  await assert.rejects(buy(card, '2026-12-14', 100), /CONFIRM_CLOSED_INVOICE/)
+  await buy(card, '2026-12-14', 100, 1, true)
+  const first = (await invoices(card))[0]
+  assert.equal(first.total, 1100)
+
+  await call('pay_invoice', randomUUID(), first.id, account, 1100, '2026-12-18')
+  await buy(card, '2026-12-14', 200)
+  const list = await invoices(card)
+  assert.deepEqual(list.map((i) => [i.month, i.total, i.status]), [['2026-12', 1100, 'paid'], ['2027-01', 200, 'open']])
+  const [{ late }] = await rows('select late from public.card_entries where cents = 200')
+  assert.equal(late, true)
+})
+
+test('overpayment becomes credit on the next invoice', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  await buy(card, '2026-12-01', 1000)
+  await today('2026-12-16')
+  await call('pay_invoice', randomUUID(), (await invoices(card))[0].id, account, 1300, '2026-12-16')
+  const [old, next] = await invoices(card)
+  assert.deepEqual([old.remaining, next.total], [0, -300])
+  assert.equal((await call('refresh_card', card)).used_cents, -300)
+})
+
+test('refunds are limited to the purchase and cancelling zeroes it', async () => {
+  await today('2026-12-02')
+  const { card } = await setup()
+  const id = await buy(card, '2026-12-01', 9000, 3)
+  await assert.rejects(call('refund_purchase', randomUUID(), id, 9001, '2026-12-02'), /INVALID_AMOUNT/)
+  await call('refund_purchase', randomUUID(), id, 1000, '2026-12-02')
+  await today('2026-12-20')
+  await call('cancel_purchase', id)
+  await call('cancel_purchase', id)
+  const [{ net }] = await rows('select sum(cents)::int as net from public.card_entries where purchase_id = $1', [id])
+  assert.equal(net, 0)
+  assert.equal((await call('refresh_card', card)).used_cents, 0)
+})
+
+test('new card days only change cycles that have not started', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup(15, 22)
+  await buy(card, '2026-12-01', 300, 3)
+  await call('update_card', card, account, 'Cartão', 100000, 5, 12)
+  const list = await invoices(card)
+  assert.deepEqual(list.map((i) => [i.starts, i.closes]), [
+    ['2026-11-15', '2026-12-15'], ['2026-12-15', '2027-01-05'], ['2027-01-05', '2027-02-05'],
+  ])
+})
+
+test('deleting keeps the old version, and a paid invoice refuses it', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  const wrong = await buy(card, '2026-12-01', 500)
+  await call('delete_purchase', wrong)
+  const [{ n }] = await rows(`select count(*)::int as n from public.audit_log where table_name = 'card_entries' and action = 'DELETE'`)
+  assert.equal(n, 1)
+
+  const paid = await buy(card, '2026-12-01', 700)
+  await call('pay_invoice', randomUUID(), (await invoices(card))[0].id, account, 700, '2026-12-02')
+  await assert.rejects(call('delete_purchase', paid), /PAID_INVOICE_USE_REFUND/)
+})
+
+test('a transfer moves money without being income or spending', async () => {
+  await today('2026-12-02')
+  const { account } = await setup()
+  const savings = randomUUID()
+  await call('create_account', savings, 'Reserva', 'savings', 0)
+  const id = randomUUID()
+  await call('transfer', id, account, savings, 2000, '2026-12-02', 'Guardar')
+  assert.deepEqual([await balance(account), await balance(savings)], [498000, 2000])
+  assert.equal((await rows('select * from public.spending')).length, 0)
+  await call('delete_account_entry', id)
+  assert.deepEqual([await balance(account), await balance(savings)], [500000, 0])
+})
+
+test('a card needs an account, and users cannot see or touch each other', async () => {
+  await today('2026-12-02')
+  const owner = await setup()
+  await buy(owner.card, '2026-12-01', 100)
+  await assert.rejects(call('create_card', randomUUID(), randomUUID(), 'Solto', 1, 1, 2), /ACCOUNT_NOT_FOUND/)
+
+  await signIn()
+  for (const table of ['accounts', 'cards', 'card_entries', 'invoice_summary', 'account_balances', 'spending']) {
+    assert.equal((await rows(`select * from public.${table}`)).length, 0, table)
+  }
+  await assert.rejects(call('create_card', randomUUID(), owner.account, 'Alheio', 1, 1, 2), /ACCOUNT_NOT_FOUND/)
+  await assert.rejects(buy(owner.card, '2026-12-01', 100), /CARD_NOT_FOUND/)
+  await assert.rejects(rows(`insert into public.accounts values (gen_random_uuid(), auth.uid(), 'x', 'cash', 0)`), /permission denied/)
+  await assert.rejects(rows(`update public.card_entries set cents = 1`), /permission denied/)
+  await assert.rejects(rows(`select private.settle(c) from public.cards c`), /permission denied/)
+
+  await db.exec(`reset role; set test.uid = ''; set role anon`)
+  await assert.rejects(rows('select * from public.accounts'), /permission denied/)
+  await assert.rejects(call('create_account', randomUUID(), 'x', 'cash', 0), /permission denied/)
+})
