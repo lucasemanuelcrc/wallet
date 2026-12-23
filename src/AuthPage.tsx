@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { CardArt } from './CardArt'
 import { explain } from './data'
 import { supabase } from './supabase'
 
@@ -58,6 +59,27 @@ export function AuthPage() {
           {signingUp ? 'Já tenho conta' : 'Criar uma conta'}
         </button>
       </form>
+      <div className="pitch">
+        <h2>Seu dinheiro, claro como deve ser.</h2>
+        <p>Contas, cartões e metas num só lugar.</p>
+        {/* drawn with made-up figures, to show what the person finds inside */}
+        <div className="previews" aria-hidden="true">
+          <div className="plastic credit">
+            <div className="plastic-row"><strong>Wallet</strong><span>crédito</span></div>
+            <CardArt />
+            <div><span>Fatura aberta</span><b>R$ 600,00</b></div>
+          </div>
+          <div className="panel preview-month">
+            <span>Seu mês</span>
+            <strong>Restam R$ 750,00</strong>
+            <progress max={1600} value={850} aria-hidden="true" />
+          </div>
+          <div className="panel preview-line">
+            <span>Salário</span>
+            <strong className="cyan">R$ 1.600,00</strong>
+          </div>
+        </div>
+      </div>
     </main>
   )
 }
