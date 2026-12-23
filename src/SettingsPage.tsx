@@ -53,12 +53,16 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
     }
   }
 
+  const askRemovePhoto = async () => {
+    if (await ask('Remover a foto?', 'O perfil volta a mostrar sua inicial.', 'Remover')) await changePhoto(() => removePhoto(userId), 'Foto removida.')
+  }
+
   const save = async (from: string | null, to: string | null) => {
     await call('save_category', { p_old: from, p_new: to })
     await reload()
   }
   const remove = async (category: string) => {
-    if (!(await ask(`Excluir ${category}?`, 'O que usa essa categoria passa para "Outros", e o limite dela é apagado.', 'Excluir'))) return
+    if (!(await ask(`Excluir ${category}?`, 'O que usa essa categoria passa para “Outros”, e o limite dela é apagado.', 'Excluir'))) return
     setError('')
     try {
       await save(category, null)
@@ -83,7 +87,7 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
         {error && <p className="panel notice error" role="alert">{error}</p>}
 
         <section className="panel profile">
-          {photo ? <img className="avatar" src={photo} alt="Sua foto" /> : <span className="avatar" aria-hidden="true">{(name || email).charAt(0).toUpperCase()}</span>}
+          {photo ? <img className="avatar" src={photo} alt="Sua foto" width="256" height="256" /> : <span className="avatar" aria-hidden="true">{(name || email).charAt(0).toUpperCase()}</span>}
           <div>
             <h2>{name || 'Sem nome'}</h2>
             <p>{email}</p>
@@ -91,7 +95,7 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
               <button type="button" className="link" disabled={sending} onClick={() => picker.current?.click()}>
                 {sending ? 'Salvando…' : photo ? 'Trocar foto' : 'Colocar foto'}
               </button>
-              {photo && !sending && <button type="button" className="link" onClick={() => void changePhoto(() => removePhoto(userId), 'Foto removida.')}>Remover</button>}
+              {photo && !sending && <button type="button" className="link" onClick={() => void askRemovePhoto()}>Remover</button>}
             </p>
             <input
               ref={picker} type="file" accept="image/*" hidden
@@ -112,7 +116,7 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
               if (failure) throw new Error(failure.message)
             }}
           >
-            <NameField value={name} placeholder="Como quer ser chamado" />
+            <NameField value={name} placeholder="Como quer ser chamado…" />
           </Modal>
         </section>
 
@@ -140,7 +144,7 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
             })}
           </ul>
           <Modal title="Nova categoria" className="button secondary" done="Categoria criada." onSave={(form) => save(null, text(form, 'name'))}>
-            <NameField placeholder="Ex.: presentes" />
+            <NameField placeholder="Ex.: presentes…" />
           </Modal>
         </Section>
 
@@ -154,7 +158,7 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
         <Section Icon={ShieldKeyholeBoldDuotoneIcon} tone="blue" title="Segurança" subtitle="Senha e aparelhos conectados">
           <div className="setting">
             <span>Senha</span>
-            <Modal title="Alterar senha" trigger="Alterar" className="link" done="Senha alterada." onSave={(form) => changePassword(form, email)}>
+            <Modal title="Alterar senha" trigger="Alterar" className="link" submit="Alterar senha" done="Senha alterada." onSave={(form) => changePassword(form, email)}>
               <label>
                 Senha atual
                 <input name="current" type="password" required autoComplete="current-password" />

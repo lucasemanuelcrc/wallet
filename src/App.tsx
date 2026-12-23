@@ -19,7 +19,8 @@ const subscribe = (onChange: () => void) => {
   window.addEventListener('hashchange', onChange)
   return () => window.removeEventListener('hashchange', onChange)
 }
-const currentPath = () => window.location.hash.replace(/^#\/?/, '')
+// what a screen keeps after "?" is its own, and must not remount it
+const currentPath = () => window.location.hash.replace(/^#\/?/, '').split('?')[0]
 
 // read before Supabase consumes the address it arrived with
 const arrived = window.location.hash
@@ -45,7 +46,7 @@ export default function App() {
 
 function AccountMenu({ photo }: { photo: string }) {
   return (
-    <Menu label="Sua conta" className="account" trigger={photo ? <img src={photo} alt="" /> : <UserCircleBoldDuotoneIcon size={24} aria-hidden="true" />}>
+    <Menu label="Sua conta" className="account" trigger={photo ? <img src={photo} alt="" width="256" height="256" /> : <UserCircleBoldDuotoneIcon size={24} aria-hidden="true" />}>
       <a className="item" href="#/configuracoes" onClick={(e) => e.currentTarget.dispatchEvent(new Event('close'))}>Configurações</a>
       <button type="button" className="item" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sair</button>
     </Menu>
@@ -62,8 +63,10 @@ function Wallet({ user }: { user: User }) {
 
   return (
     <>
+      {/* a button, not a link: the address belongs to the screens */}
+      <button type="button" className="skip" onClick={() => document.querySelector('main')?.focus()}>Pular para o conteúdo</button>
       <nav className={`nav ${page.tone}`} aria-label="Principal">
-        <a className="brand" href="#/">
+        <a className="brand" href="#/" translate="no">
           <img src="/favicon.svg" width="40" height="40" alt="" />
           Wallet
         </a>
@@ -76,9 +79,9 @@ function Wallet({ user }: { user: User }) {
         <AccountMenu photo={photo} />
       </nav>
 
-      <main>
+      <main tabIndex={-1}>
         <div className="topbar">
-          <a className="brand" href="#/">
+          <a className="brand" href="#/" translate="no">
             <img src="/favicon.svg" width="40" height="40" alt="" />
             Wallet
           </a>

@@ -10,6 +10,8 @@ type ModalProps = {
   trigger?: ReactNode
   className?: string
   disabled?: boolean
+  /** What the action button says. */
+  submit?: string
   /** `id` stays the same while retrying, so the database records the request only once. */
   onSave: (data: FormData, id: string) => Promise<unknown>
   /** Said after a successful save. */
@@ -17,7 +19,7 @@ type ModalProps = {
   children: ReactNode
 }
 
-export function Modal({ title, trigger = title, className = 'button', disabled, onSave, done, children }: ModalProps) {
+export function Modal({ title, trigger = title, className = 'button', disabled, submit: action = 'Salvar', onSave, done, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useRef('')
   const [error, setError] = useState('')
@@ -56,7 +58,7 @@ export function Modal({ title, trigger = title, className = 'button', disabled, 
           {error && <p className="error" role="alert">{error}</p>}
           <div className="form-actions">
             <button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
-            <button type="submit" className="button" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
+            <button type="submit" className="button" disabled={saving}>{saving ? 'Salvando…' : action}</button>
           </div>
         </form>
       </dialog>

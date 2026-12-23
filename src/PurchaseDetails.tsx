@@ -120,6 +120,7 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
                   </button>
                   <Modal
                     title="Estornar parte do valor"
+                    submit="Estornar"
                     done="Estorno lançado no cartão."
                     className="link"
                     onSave={async (form, id) => {

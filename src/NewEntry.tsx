@@ -18,6 +18,7 @@ export function NewEntry({ data, reload, trigger }: Props & { trigger?: ReactNod
   return (
     <Modal
       title="Novo lançamento"
+      submit="Lançar"
       trigger={trigger}
       done={(form) => {
         const [kind, sourceId] = text(form, 'source').split(':')

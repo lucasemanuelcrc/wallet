@@ -1,5 +1,6 @@
 import { AltArrowLeftBoldIcon, AltArrowRightBoldIcon, BillListBoldDuotoneIcon, MagnifierBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
+import { useParam } from './address'
 import { call, explain, type Data } from './data'
 import { EditEntry } from './EditEntry'
 import { History } from './History'
@@ -19,9 +20,10 @@ const kinds: [Kind, string][] = [['all', 'Tudo'], ['in', 'Entradas'], ['out', 'S
 type Props = { data: Data; reload: () => Promise<unknown> }
 
 export function StatementPage({ data, reload }: Props) {
-  const [month, setMonth] = useState(() => `${today().slice(0, 7)}-01`)
-  const [kind, setKind] = useState<Kind>('all')
-  const [query, setQuery] = useState('')
+  const [month, setMonth] = useParam('mes', `${today().slice(0, 7)}-01`, (v) => /^\d{4}-(0[1-9]|1[0-2])-01$/.test(v))
+  const [kindParam, setKind] = useParam('tipo', 'all', (v) => kinds.some(([value]) => value === v))
+  const kind = kindParam as Kind
+  const [query, setQuery] = useParam('busca', '')
   const [error, setError] = useState('')
   const all = lines(data)
   const { income, expense, balance, days } = statement(all, month.slice(0, 7), kind, query)
@@ -73,7 +75,7 @@ export function StatementPage({ data, reload }: Props) {
           </div>
           <label className="search">
             <MagnifierBoldDuotoneIcon size={18} aria-hidden="true" />
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar lançamento" aria-label="Buscar lançamento" />
+            <input type="search" name="busca" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar lançamento…" aria-label="Buscar lançamento" />
           </label>
         </div>
 

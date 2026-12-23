@@ -1,5 +1,6 @@
 import { BillListBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
+import { useParam } from './address'
 import { call, callConfirming, explain, type Data, type Invoice } from './data'
 import { formatDay, formatMonth, today } from './dates'
 import { formatCents } from './money'
@@ -15,7 +16,7 @@ const statusName: Record<Invoice['status'], string> = {
 type Props = { cardId: string; data: Data; reload: () => Promise<unknown> }
 
 export function InvoicePage({ cardId, data, reload }: Props) {
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useParam('fatura', '')
   const [error, setError] = useState('')
   const card = data.cards.find((c) => c.id === cardId)
   const invoices = data.invoices.filter((i) => i.card_id === cardId)
@@ -69,6 +70,7 @@ export function InvoicePage({ cardId, data, reload }: Props) {
         {invoice.status !== 'future' && invoice.remaining_cents > 0 && (
           <Modal
             title="Pagar fatura"
+            submit="Pagar"
             done="Pagamento registrado."
             onSave={(form, id) => save('pay_invoice', { p_id: id, p_invoice: invoice.id, p_account: text(form, 'account'), p_cents: cents(form, 'amount'), p_date: text(form, 'date') })}
           >
@@ -78,13 +80,14 @@ export function InvoicePage({ cardId, data, reload }: Props) {
           </Modal>
         )}
         {closed && invoice.remaining_cents > 0 && (
-          <Modal title="Levar saldo para a próxima" className="link" done="Saldo levado para a próxima fatura." onSave={(form, id) => save('carry_balance', { p_id: id, p_invoice: invoice.id, p_cents: cents(form, 'amount') })}>
+          <Modal title="Levar saldo para a próxima" submit="Levar saldo" className="link" done="Saldo levado para a próxima fatura." onSave={(form, id) => save('carry_balance', { p_id: id, p_invoice: invoice.id, p_cents: cents(form, 'amount') })}>
             <p className="hint">Use quando o banco tiver financiado o restante. Lance os juros à parte.</p>
             <MoneyField name="amount" label="Valor levado" min={1} value={invoice.remaining_cents} />
           </Modal>
         )}
         <Modal
           title="Lançar juros ou saldo anterior"
+          submit="Lançar"
           done="Lançado na fatura."
           className="link"
           onSave={(form, id) => save('add_card_charge', { p_id: id, p_card: card.id, p_date: text(form, 'date'), p_description: text(form, 'name'), p_cents: cents(form, 'amount'), p_kind: text(form, 'kind') }, true)}

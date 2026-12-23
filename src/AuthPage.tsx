@@ -57,7 +57,7 @@ export function AuthPage({ expired }: { expired?: boolean }) {
 
   return (
     <main className="auth">
-      <p className="brand">
+      <p className="brand" translate="no">
         <img src="/favicon.svg" width="40" height="40" alt="" />
         Wallet
       </p>
@@ -66,7 +66,7 @@ export function AuthPage({ expired }: { expired?: boolean }) {
         <p className="welcome">{subtitle}</p>
         <label>
           E-mail
-          <input name="email" type="email" required autoComplete="email" />
+          <input name="email" type="email" required autoComplete="email" spellCheck={false} />
         </label>
         {!forgot && <PasswordField key={mode} choosing={signingUp} />}
         {error && <p className="error" role="alert">{error}</p>}

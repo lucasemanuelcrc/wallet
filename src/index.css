@@ -492,6 +492,7 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .section .card-head { flex-wrap: nowrap; }
 .section .card-head > div { flex: 1 1 0; }
 .chevron { flex: none; color: var(--muted); transition: rotate 0.2s; }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
 .section[open] .chevron { rotate: 180deg; }
 .section[open] summary { margin-bottom: 1rem; }
 .section > .button { margin-top: 0.75rem; }
@@ -536,3 +537,12 @@ img.avatar { object-fit: cover; }
 @media (prefers-reduced-motion: reduce) {
   .button, .link, .account, .more, .due li a, .section summary { transition: none !important; translate: none !important; scale: none !important; }
 }
+/* keyboard and touch details */
+.skip { position: fixed; z-index: 2; top: 0.5rem; left: 0.5rem; padding: 0.6rem 1rem; border-radius: 999px; background: #dbe4ff; color: var(--bg); font-weight: 600; }
+.skip:not(:focus) { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+main:focus { outline: none; }
+a, button, input, select, summary { touch-action: manipulation; -webkit-tap-highlight-color: rgb(91 140 255 / 0.25); }
+dialog { overscroll-behavior: contain; }
+h1, h2, h3 { text-wrap: balance; }
+/* long months only draw the days on screen */
+.day { content-visibility: auto; contain-intrinsic-size: auto 12rem; }

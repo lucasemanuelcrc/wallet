@@ -42,7 +42,7 @@ export function AccountsPage({ data, reload }: Props) {
 
   const cardFields = (card?: Card) => (
     <>
-      <NameField placeholder="Ex.: nome do cartão" value={card?.name} />
+      <NameField placeholder="Ex.: nome do cartão…" value={card?.name} />
       <Select name="account" label="Conta ligada" options={options} value={card?.account_id} />
       <MoneyField name="limit" label="Limite" min={0} value={card?.limit_cents} />
       <DayField name="closing" label="Dia do fechamento" value={card?.closing_day} />
@@ -65,7 +65,7 @@ export function AccountsPage({ data, reload }: Props) {
         if (first) setOfferCard(true)
       }}
     >
-      <NameField placeholder="Ex.: banco ou carteira" />
+      <NameField placeholder="Ex.: banco ou carteira…" />
       <Select name="kind" label="Tipo" options={Object.entries(accountKinds)} />
       <MoneyField name="balance" label="Saldo atual (opcional)" optional />
     </Modal>
@@ -92,6 +92,7 @@ export function AccountsPage({ data, reload }: Props) {
                 <Modal
                   title="Transferir"
                   trigger={<><TransferHorizontalBoldIcon size={18} aria-hidden="true" />Transferir</>}
+                  submit="Transferir"
                   done="Transferência registrada."
                   className="button secondary"
                   onSave={(form, id) => save('transfer', {

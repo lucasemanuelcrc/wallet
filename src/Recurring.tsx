@@ -25,6 +25,7 @@ export function Confirm({ item, reload, trigger = 'Confirmar', className = 'link
       title={`Confirmar ${item.name}`}
       trigger={trigger}
       className={className}
+      submit="Confirmar pagamento"
       done="Lançamento feito."
       onSave={async (form, id) => {
         await callConfirming('confirm_recurring', { p_id: id, p_recurring: item.id, p_cents: cents(form, 'amount'), p_date: text(form, 'date') })

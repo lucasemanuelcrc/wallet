@@ -74,7 +74,7 @@ export function PlanningPage({ data, reload }: Props) {
         id: goal?.id ?? id, name: text(form, 'name'), target_cents: cents(form, 'target'), saved_cents: cents(form, 'saved'),
       }))}
     >
-      <NameField placeholder="Ex.: viagem, reserva" value={goal?.name} />
+      <NameField placeholder="Ex.: viagem, reserva…" value={goal?.name} />
       <MoneyField name="target" label="Valor da meta" min={1} value={goal?.target_cents} />
       <MoneyField name="saved" label="Já guardado" min={0} value={goal?.saved_cents} />
     </Modal>
@@ -94,7 +94,7 @@ export function PlanningPage({ data, reload }: Props) {
         }))
       }}
     >
-      <NameField placeholder="Ex.: aluguel, streaming" value={item?.name} />
+      <NameField placeholder="Ex.: aluguel, streaming…" value={item?.name} />
       <MoneyField name="amount" label="Valor por mês" min={1} value={item?.cents} />
       <Select name="category" label="Categoria" value={item?.category} options={data.categories.filter((c) => c !== 'Salário').map((c) => [c, c])} />
       <DayField name="day" label="Dia do mês" value={item?.day} />
@@ -152,7 +152,7 @@ export function PlanningPage({ data, reload }: Props) {
                   <span className="what">
                     <strong>{r.name}</strong>
                     <small>dia {r.day} · {stateText[monthState(data, r)]}{sources.find(([value]) => value === sourceOf(r))?.[1] ?? 'Origem arquivada'} · {r.category}</small>
-                    {monthState(data, r) === 'due' && <Confirm item={r} reload={reload} trigger="A confirmar" />}
+                    {monthState(data, r) === 'due' && <Confirm item={r} reload={reload} trigger="Confirmar" />}
                   </span>
                   <b>{formatCents(r.cents)}</b>
                   <Menu label={`Mais ações de ${r.name}`}>
