@@ -514,3 +514,25 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 img.avatar { object-fit: cover; }
 .account img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .photo-actions { display: flex; gap: 1rem; margin-top: 0.25rem; }
+/* mouse feedback: a small lift on buttons, a blue tint on links, icons and rows; touch screens never see it */
+@media (hover: hover) {
+  .button, .link, .account, .more, .menu > .item, .month button, .segments button, .months button,
+  .form-actions button, .due li a, .section summary {
+    transition: color 0.18s, background-color 0.18s, border-color 0.18s, translate 0.18s, scale 0.12s, box-shadow 0.18s, text-underline-offset 0.18s;
+  }
+  .button:hover:not(:disabled) { background: #b9c9ff; translate: 0 -2px; box-shadow: 0 10px 20px -10px var(--blue); }
+  .button.secondary:hover:not(:disabled) { border-color: var(--blue); background: rgb(91 140 255 / 0.16); }
+  .button.danger:hover:not(:disabled) { background: #ff826e; box-shadow: none; }
+  .button:active:not(:disabled), .account:active, .more:active { scale: 0.96; }
+  .link:hover:not(:disabled), .day li .link:hover { color: #8fb0ff; text-underline-offset: 6px; }
+  .account:hover, .more:hover { color: #8fb0ff; }
+  .segments button:hover:not([aria-pressed='true']), .months button:hover:not([aria-pressed='true']),
+  .form-actions button:not(.button):hover { color: var(--text); background: rgb(255 255 255 / 0.08); border-radius: 999px; }
+  .month button:hover { color: #8fb0ff; }
+  .due li a:hover, .section summary:hover { background: rgb(91 140 255 / 0.08); }
+  .due li a { border-radius: 10px; }
+  .section summary:hover .chevron { color: #8fb0ff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button, .link, .account, .more, .due li a, .section summary { transition: none !important; translate: none !important; scale: none !important; }
+}
