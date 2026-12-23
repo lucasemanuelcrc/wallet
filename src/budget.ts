@@ -1,4 +1,5 @@
 import type { AccountEntry, Card, Invoice, Recurring, RecurringPost } from './data.ts'
+import { addMonths } from './dates.ts'
 
 type Spent = { invoices: readonly Invoice[]; accountEntries: readonly AccountEntry[] }
 
@@ -47,6 +48,24 @@ export function committed({ recurring, recurringPosts, cards }: Fixed, date: str
       return !!card && card.due_day > card.closing_day && dueDate(r.day, date) < dueDate(card.closing_day, date)
     })
     .reduce((sum, r) => sum + r.cents, 0)
+}
+
+/**
+ * Charges arriving in the next `days`, soonest first, so there is time to cancel.
+ * Today's are left out: they are already waiting to be confirmed.
+ */
+export function upcoming({ recurring, recurringPosts }: Omit<Fixed, 'cards'>, date: string, days = 5) {
+  const nextMonth = addMonths(`${date.slice(0, 7)}-01`, 1)
+  return recurring
+    .filter((r) => !r.paused_at)
+    .flatMap((r) => [date, nextMonth]
+      .filter((m) => chargedIn(r, m) && !recurringPosts.some((p) => p.recurring_id === r.id && p.month.startsWith(m.slice(0, 7))))
+      .map((m) => {
+        const on = dueDate(r.day, m)
+        return { item: r, on, inDays: (Date.parse(on) - Date.parse(date)) / 86_400_000 }
+      }))
+    .filter((c) => c.inDays > 0 && c.inDays <= days)
+    .sort((a, b) => a.on.localeCompare(b.on))
 }
 
 /** Days from `date` (YYYY-MM-DD) to the end of its month, counting itself. */

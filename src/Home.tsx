@@ -6,6 +6,7 @@ import { formatCents } from './money'
 import { MonthBudget } from './MonthBudget'
 import { NewEntry } from './NewEntry'
 import { ToConfirm } from './Recurring'
+import { Upcoming } from './Upcoming'
 import { greeting } from './voice'
 
 const todayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -52,6 +53,7 @@ export function Home({ data, reload, name }: { data: Data; reload: () => Promise
 
       <div className="below">
         <ToConfirm data={data} reload={reload} />
+        <Upcoming data={data} />
         <MonthBudget data={data} reload={reload} title="Seu mês" />
         <DueList data={data} />
       </div>
