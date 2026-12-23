@@ -170,15 +170,17 @@ main { width: min(100%, 72rem); margin-inline: auto; padding: 7rem clamp(1rem, 4
 .month-budget-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .month-budget-head h2::first-letter { text-transform: uppercase; }
 .lead { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.month-budget .lead { font-size: 2rem; line-height: 1.1; }
+.month-budget .lead + p { margin-top: -0.4rem; }
 .split { display: flex; height: 0.75rem; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / 0.1); }
-.split .bills { background: var(--yellow); }
-.split .expenses { background: var(--cyan); }
+.split .fixed { background: var(--yellow); }
+.split .spent { background: var(--cyan); }
 .legend { display: grid; gap: 0.35rem; }
 .legend div { display: flex; justify-content: space-between; gap: 1rem; }
 .legend dt { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
-.legend dt::before { content: ''; width: 0.65rem; height: 0.65rem; border-radius: 50%; }
-.legend dt.bills::before { background: var(--yellow); }
-.legend dt.expenses::before { background: var(--cyan); }
+.legend dt::before { content: ''; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: rgb(255 255 255 / 0.2); }
+.legend dt.fixed::before { background: var(--yellow); }
+.legend dt.spent::before { background: var(--cyan); }
 .legend dd { font-variant-numeric: tabular-nums; }
 .near { color: var(--yellow); }
 .over { color: #ff9b8a; }

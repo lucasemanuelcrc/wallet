@@ -1,6 +1,6 @@
-import { daysLeft, monthSpending } from './budget'
+import { committed, daysLeft, monthSpending } from './budget'
 import type { Data } from './data'
-import { formatMonth, today } from './dates'
+import { today } from './dates'
 import { formatCents } from './money'
 import { supabase } from './supabase'
 import { cents, Modal, MoneyField } from './ui'
@@ -14,6 +14,7 @@ export function MonthBudget({ data, reload, title }: Props) {
   const date = today()
   const { bills, expenses } = monthSpending(data, date.slice(0, 7))
   const spent = bills + expenses
+  const fixed = committed(data, date)
 
   const form = (trigger: string, className: string) => (
     <Modal
@@ -43,28 +44,28 @@ export function MonthBudget({ data, reload, title }: Props) {
     )
   }
 
-  const remaining = budget - spent
-  // over the ceiling, the bar shows the proportion between the two kinds of spending
-  const width = (part: number) => `${(part / Math.max(budget, spent)) * 100}%`
+  const free = budget - spent - fixed
+  // over the ceiling, the bar shows the proportion between what is spent and what is still to go
+  const width = (part: number) => `${(part / Math.max(budget, spent + fixed)) * 100}%`
 
   return (
     <section className="panel month-budget" aria-label={title}>
       <div className="month-budget-head">
-        <h2>{title} · {formatMonth(date)}</h2>
+        <h2>{title}</h2>
         {form('Alterar', 'link')}
       </div>
-      <p className="lead">{remaining >= 0 ? `Restam ${formatCents(remaining)}` : `Passou ${formatCents(-remaining)} do teto`}</p>
-      <p className={limitTone(spent, budget) ?? 'hint'}>
-        {formatCents(spent)} de {formatCents(budget)}
-        {remaining > 0 && ` · cerca de ${formatCents(Math.floor(remaining / daysLeft(date)))} por dia até o fim do mês`}
+      <p className="lead">{formatCents(Math.abs(free))}</p>
+      <p className={limitTone(spent + fixed, budget) ?? 'hint'}>
+        {free < 0 ? 'acima do teto' : free === 0 ? 'livres' : `livres · ${formatCents(Math.floor(free / daysLeft(date)))} por dia`}
       </p>
       <div className="split" aria-hidden="true">
-        <span className="bills" style={{ width: width(bills) }} />
-        <span className="expenses" style={{ width: width(expenses) }} />
+        <span className="spent" style={{ width: width(spent) }} />
+        <span className="fixed" style={{ width: width(fixed) }} />
       </div>
       <dl className="legend">
-        <div><dt className="bills">Faturas do mês</dt><dd>{formatCents(bills)}</dd></div>
-        <div><dt className="expenses">Despesas em conta</dt><dd>{formatCents(expenses)}</dd></div>
+        <div><dt className="spent">Já gasto</dt><dd>{formatCents(spent)}</dd></div>
+        {fixed > 0 && <div><dt className="fixed">Fixos a pagar</dt><dd>{formatCents(fixed)}</dd></div>}
+        <div><dt>Teto do mês</dt><dd>{formatCents(budget)}</dd></div>
       </dl>
     </section>
   )

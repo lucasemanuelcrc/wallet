@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { byCategory, daysLeft, dueDate, monthlyFixed, monthSpending } from '../src/budget.ts'
-import type { AccountEntry, Invoice } from '../src/data.ts'
+import { byCategory, committed, daysLeft, dueDate, monthlyFixed, monthSpending } from '../src/budget.ts'
+import type { AccountEntry, Card, Invoice, Recurring, RecurringPost } from '../src/data.ts'
 
 const invoice = (effective_due_on: string, total_cents: number) => ({ effective_due_on, total_cents }) as Invoice
 const entry = (kind: string, occurred_on: string, cents: number) => ({ kind, occurred_on, cents }) as AccountEntry
@@ -38,4 +38,19 @@ test('paused fixed costs do not count', () => {
 test('a fixed cost falls due on its day, or on the last one of a shorter month', () => {
   assert.equal(dueDate(5, '2026-12-22'), '2026-12-05')
   assert.equal(dueDate(31, '2027-02-10'), '2027-02-28')
+})
+
+test('committed counts only what will still leave this month', () => {
+  const fixed = (id: string, cents: number, extra = {}) => ({ id, cents, day: 25, card_id: null, paused_at: null, ...extra }) as Recurring
+  const card = (id: string, closing_day: number, due_day: number) => ({ id, closing_day, due_day }) as Card
+  const data = {
+    cards: [card('same-month', 28, 30), card('next-month', 11, 16)],
+    recurring: [
+      fixed('account', 1), fixed('confirmed', 10), fixed('paused', 100, { paused_at: '2026-12-01' }),
+      fixed('before-closing', 1000, { card_id: 'same-month' }), fixed('due-next-month', 10000, { card_id: 'next-month' }),
+      fixed('after-closing', 100000, { card_id: 'same-month', day: 29 }),
+    ],
+    recurringPosts: [{ recurring_id: 'confirmed', month: '2026-12-01' }, { recurring_id: 'account', month: '2026-11-01' }] as RecurringPost[],
+  }
+  assert.equal(committed(data, '2026-12-22'), 1001)
 })

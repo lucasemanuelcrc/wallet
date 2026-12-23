@@ -1,4 +1,4 @@
-import type { AccountEntry, Invoice } from './data.ts'
+import type { AccountEntry, Card, Invoice, Recurring, RecurringPost } from './data.ts'
 
 type Spent = { invoices: readonly Invoice[]; accountEntries: readonly AccountEntry[] }
 
@@ -24,6 +24,25 @@ export const monthlyFixed = (items: readonly { cents: number; paused_at: string 
 export function dueDate(day: number, date: string) {
   const last = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0)).getUTCDate()
   return `${date.slice(0, 7)}-${String(Math.min(day, last)).padStart(2, '0')}`
+}
+
+type Fixed = { recurring: readonly Recurring[]; recurringPosts: readonly RecurringPost[]; cards: readonly Card[] }
+
+/**
+ * Fixed costs still to leave this month's budget: not paused, not yet confirmed or skipped.
+ * On a card they only count when their invoice falls due this month, as `monthSpending` does.
+ */
+export function committed({ recurring, recurringPosts, cards }: Fixed, date: string) {
+  const month = date.slice(0, 7)
+  return recurring
+    .filter((r) => !r.paused_at && !recurringPosts.some((p) => p.recurring_id === r.id && p.month.startsWith(month)))
+    .filter((r) => {
+      if (!r.card_id) return true
+      const card = cards.find((c) => c.id === r.card_id)
+      // bought before this month's closing, on an invoice that is due in the same month
+      return !!card && card.due_day > card.closing_day && dueDate(r.day, date) < dueDate(card.closing_day, date)
+    })
+    .reduce((sum, r) => sum + r.cents, 0)
 }
 
 /** Days from `date` (YYYY-MM-DD) to the end of its month, counting itself. */
