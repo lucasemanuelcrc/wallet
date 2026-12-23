@@ -60,12 +60,12 @@ export function SettingsPage({ data, reload, name, email }: Props) {
 
   return (
     <>
-      <header className="page-head">
-        <h1>Configurações</h1>
-      </header>
-      {error && <p className="panel notice error" role="alert">{error}</p>}
-
       <div className="settings">
+        <header className="page-head">
+          <h1>Configurações</h1>
+        </header>
+        {error && <p className="panel notice error" role="alert">{error}</p>}
+
         <section className="panel profile">
           <span className="avatar" aria-hidden="true">{(name || email).charAt(0).toUpperCase()}</span>
           <div>

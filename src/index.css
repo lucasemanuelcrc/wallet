@@ -495,3 +495,12 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .category-row small { padding-right: 0.25rem; }
 /* on Configurações no tab is current, so there is nothing to mark */
 .nav:not(:has([aria-current]))::before { display: none; }
+/* scroll bars in the theme: a blue thumb floating over the page colour */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--bg); }
+::-webkit-scrollbar-thumb { border: 3px solid var(--bg); border-radius: 999px; background: color-mix(in srgb, var(--blue) 45%, var(--bg)); }
+::-webkit-scrollbar-thumb:hover { background: var(--blue); }
+/* Firefox has no pseudo-elements; setting this in Chrome would switch them off */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-color: color-mix(in srgb, var(--blue) 45%, var(--bg)) var(--bg); }
+}
