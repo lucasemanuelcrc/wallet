@@ -429,3 +429,37 @@ test('a profile photo is reachable only by its owner', async () => {
   await assert.rejects(put(`${owner}/avatar`), /row-level security/)
   assert.equal((await rows('select * from storage.objects')).length, 0)
 })
+
+test('deleting a person takes everything of theirs, history included, and nothing else', async () => {
+  await today('2026-12-22')
+  const fill = async () => {
+    const mine = await setup()
+    const purchase = await buy(mine.card, '2026-12-01', 3000, 3, true)
+    const open = (await invoices(mine.card))[0].id
+    await call('pay_invoice', randomUUID(), open, mine.account, 500, '2026-12-20')
+    const fixed = randomUUID()
+    await db.query(`insert into public.recurring (id, name, cents, category, day, account_id) values ($1, 'Luz', 100, 'Moradia', 5, $2)`, [fixed, mine.account])
+    await call('confirm_recurring', randomUUID(), fixed, 100, '2026-12-05')
+    await db.query(`insert into public.goals (id, name, target_cents, saved_cents) values ($1, 'Viagem', 100, 0)`, [randomUUID()])
+    await db.query(`insert into public.category_limits (category, cents) values ('Lazer', 5000)`)
+    await db.query('insert into public.budgets (cents) values (100000)')
+    await call('rename_purchase', purchase, 'Outra', 'Lazer') // leaves history behind
+    return mine.user
+  }
+  const tables = ['accounts', 'cards', 'invoices', 'purchases', 'card_entries', 'account_entries', 'goals',
+    'category_limits', 'budgets', 'recurring', 'recurring_posts', 'categories', 'audit_log']
+  const count = async (user: string) => {
+    const found: Record<string, number> = {}
+    for (const t of tables) found[t] = (await rows(`select 1 from public.${t} where user_id = $1`, [user])).length
+    return found
+  }
+  const gone = await fill()
+  const stays = await fill()
+  await db.exec('reset role')
+  const before = await count(stays)
+  assert.ok((await count(gone)).audit_log > 0)
+
+  await db.query('delete from auth.users where id = $1', [gone])
+  assert.deepEqual(Object.values(await count(gone)).filter(Boolean), [])
+  assert.deepEqual(await count(stays), before)
+})
