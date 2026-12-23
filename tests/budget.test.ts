@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { byCategory, daysLeft, monthSpending } from '../src/budget.ts'
+import { byCategory, daysLeft, monthlyFixed, monthSpending } from '../src/budget.ts'
 import type { AccountEntry, Invoice } from '../src/data.ts'
 
 const invoice = (effective_due_on: string, total_cents: number) => ({ effective_due_on, total_cents }) as Invoice
@@ -29,4 +29,8 @@ test('spending per category ignores income and transfers and subtracts refunds',
     move(-100, null), move(-8000, 'Lazer', { neutral: true }), { date: '2026-11-30', cents: -1, category: 'Lazer' },
   ]
   assert.deepEqual(byCategory(moves, '2026-12'), [['Moradia', 9000], ['Lazer', 3000], ['Sem categoria', 100]])
+})
+
+test('paused fixed costs do not count', () => {
+  assert.equal(monthlyFixed([{ cents: 3990, paused_at: null }, { cents: 150000, paused_at: '2026-12-01' }, { cents: 10, paused_at: null }]), 4000)
 })

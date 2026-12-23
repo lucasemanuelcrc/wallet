@@ -337,3 +337,19 @@ test('each user keeps only their own monthly income', async () => {
   await db.exec('reset role; set role anon')
   await assert.rejects(rows('select * from public.budgets'), /permission denied/)
 })
+
+test('a fixed cost belongs to its owner and is paid from exactly one place', async () => {
+  const mine = await setup()
+  const add = (account: string | null, card: string | null) =>
+    db.query(`insert into public.recurring (id, name, cents, category, day, account_id, card_id)
+              values ($1, 'Netflix', 3990, 'Lazer', 31, $2, $3)`, [randomUUID(), account, card])
+
+  await add(mine.account, null)
+  await add(null, mine.card)
+  await assert.rejects(add(mine.account, mine.card), /check/)
+  await assert.rejects(add(null, null), /check/)
+
+  await signIn()
+  assert.equal((await rows('select * from public.recurring')).length, 0)
+  await assert.rejects(add(mine.account, null), /foreign key/)
+})

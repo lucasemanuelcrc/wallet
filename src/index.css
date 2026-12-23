@@ -417,3 +417,27 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.columns > .wide { grid-column: 1 / -1; }
+.holdings .muted, .rows small { color: var(--muted); font-size: 0.9rem; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { border-top: 1px solid var(--line); padding: 0.75rem 0; overflow-wrap: anywhere; }
+.rows .more { position: static; }
+.fixed-row { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: start; }
+/* "dia 5" sits on the same line as the name */
+.fixed-row .due-day { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fixed-row .due-day small { font-weight: 400; }
+/* as tall as one line of text, so the dots sit on the name line */
+.fixed-row .more { display: grid; place-items: center; height: 1lh; min-height: 0; padding-block: 0; }
+.fixed-row .what { display: grid; }
+.fixed-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fixed-row.paused > :not(.more, .menu) { opacity: 0.55; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.75rem; align-items: center; }
+.bar-row progress, .bar-row small { grid-column: 1 / -1; width: 100%; }
+/* goals and limits share the row and its height, empty or not */
+.columns > .plan-card { align-self: stretch; display: flex; flex-direction: column; min-height: 17rem; }
+.plan-card .empty { flex: 1; align-content: center; padding-block: 0.5rem; }
+.see-all { margin-top: auto; align-self: center; }
+/* air between the header button and the first dividing line, and titles level with or without a button */
+.holdings-head + .rows { margin-top: 1rem; }
+.plan-card .holdings-head { min-height: 3.25rem; align-content: center; }

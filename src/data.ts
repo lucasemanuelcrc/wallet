@@ -20,9 +20,15 @@ export type Purchase = { id: string; card_id: string; purchased_on: string; desc
 export type Goal = { id: string; name: string; target_cents: number; saved_cents: number }
 export type Limit = { category: string; cents: number }
 
+/** A subscription or fixed cost. Paid from an account or on a card, never both. */
+export type Recurring = {
+  id: string; name: string; cents: number; category: string; day: number
+  account_id: string | null; card_id: string | null; paused_at: string | null
+}
+
 export type Data = {
   accounts: Account[]; cards: Card[]; invoices: Invoice[]; cardEntries: CardEntry[]
-  accountEntries: AccountEntry[]; purchases: Purchase[]; goals: Goal[]; limits: Limit[]
+  accountEntries: AccountEntry[]; purchases: Purchase[]; goals: Goal[]; limits: Limit[]; recurring: Recurring[]
   /** What the person receives per month, when informed. */
   budget?: number
 }
@@ -88,7 +94,7 @@ async function load(): Promise<Data> {
   const cards = await all<Card>('cards', 'name')
   // creates the open invoice and moves leftover credit before reading
   await Promise.all(cards.filter((c) => !c.archived_at).map((c) => call('refresh_card', { p_card: c.id })))
-  const [accounts, invoices, cardEntries, accountEntries, purchases, goals, limits, budgets] = await Promise.all([
+  const [accounts, invoices, cardEntries, accountEntries, purchases, goals, limits, budgets, recurring] = await Promise.all([
     all<Account>('account_balances', 'name'),
     all<Invoice>('invoice_summary', 'closing_month'),
     all<CardEntry>('card_entries', 'id'),
@@ -97,8 +103,9 @@ async function load(): Promise<Data> {
     all<Goal>('goals', 'name'),
     all<Limit>('category_limits', 'category'),
     all<{ cents: number }>('budgets', 'user_id'),
+    all<Recurring>('recurring', 'day'),
   ])
-  return { accounts, cards, invoices, cardEntries, accountEntries, purchases, goals, limits, budget: budgets[0]?.cents }
+  return { accounts, cards, invoices, cardEntries, accountEntries, purchases, goals, limits, recurring, budget: budgets[0]?.cents }
 }
 
 export function useData() {

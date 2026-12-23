@@ -16,6 +16,10 @@ export function monthSpending({ invoices, accountEntries }: Spent, month: string
   return { bills, expenses }
 }
 
+/** What the fixed costs take in a month; paused ones are left out. */
+export const monthlyFixed = (items: readonly { cents: number; paused_at: string | null }[]) =>
+  items.reduce((sum, r) => sum + (r.paused_at ? 0 : r.cents), 0)
+
 /** Days from `date` (YYYY-MM-DD) to the end of its month, counting itself. */
 export const daysLeft = (date: string) =>
   new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0)).getUTCDate() - Number(date.slice(8)) + 1
