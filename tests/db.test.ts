@@ -463,3 +463,45 @@ test('deleting a person takes everything of theirs, history included, and nothin
   assert.deepEqual(Object.values(await count(gone)).filter(Boolean), [])
   assert.deepEqual(await count(stays), before)
 })
+
+// last on purpose: it lowers the ceilings for everyone
+test('each person has a ceiling of rows, counted apart, and the history drops its oldest', async () => {
+  await today('2026-12-22')
+  await db.exec('reset role')
+  await db.exec(`create or replace function private.row_limit(p_table text) returns int language sql immutable as
+    $$ select case p_table when 'accounts' then 2 when 'goals' then 2 when 'audit_log' then 3 when 'card_entries' then 3 else 100 end $$`)
+
+  const goal = (id: string = randomUUID()) =>
+    db.query(`insert into public.goals (id, name, target_cents, saved_cents) values ($1, 'Viagem', 100, 0)
+              on conflict (id) do update set saved_cents = public.goals.saved_cents + 1`, [id])
+  const mine = await setup()
+  const first = randomUUID()
+  await goal(first)
+  await goal()
+  await assert.rejects(goal(), /ROW_LIMIT/)
+  await goal(first) // changing what exists is still allowed at the ceiling
+  await db.query('delete from public.goals where id = $1', [first])
+  await goal() // and deleting frees the place
+
+  for (let i = 0; i < 5; i++) await db.query('update public.goals set saved_cents = saved_cents + 1')
+  const history = await rows('select id from public.audit_log order by id')
+  assert.equal(history.length, 3)
+
+  await call('create_account', randomUUID(), 'Carteira', 'cash', 0)
+  await assert.rejects(call('create_account', randomUUID(), 'Outra', 'cash', 0), /ROW_LIMIT/)
+
+  // the lines the app writes by itself while loading are not refused at the ceiling
+  await buy(mine.card, '2026-11-01', 300, 3, true)
+  await assert.rejects(buy(mine.card, '2026-12-01', 100, 1, true), /ROW_LIMIT/)
+  await call('pay_invoice', randomUUID(), (await invoices(mine.card))[0].id, mine.account, 500, '2026-12-20')
+  await call('refresh_card', mine.card)
+  assert.equal((await rows(`select 1 from public.card_entries where kind like 'carry%'`)).length, 4) // two credits carried, above the ceiling of 3
+
+  await signIn() // someone else starts from zero
+  await goal()
+  await goal()
+  await assert.rejects(goal(), /ROW_LIMIT/)
+
+  await assert.rejects(db.query('select * from private.row_counts'), /permission denied/)
+  await assert.rejects(call('add_card_charge', randomUUID(), (await setup()).card, '2026-12-20', 'x'.repeat(101), 1, 'fee', true), /check/)
+})

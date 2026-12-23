@@ -73,6 +73,7 @@ export async function callConfirming(fn: string, args: Record<string, unknown>) 
 
 const messages: Record<string, string> = {
   CANCELLED: 'Tudo bem, nada foi gravado.',
+  ROW_LIMIT: 'Sua conta chegou ao limite de registros deste tipo, então este não foi gravado.',
   PURCHASE_REFUNDED: 'Essa compra já tem estorno. Dá para mudar apenas o nome e a categoria.',
   INVALID_AMOUNT: 'Confira o valor e o número de parcelas.',
   INVALID_DATE: 'Confira a data. Compras no cartão não podem ser no futuro.',
