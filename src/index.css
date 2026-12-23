@@ -312,6 +312,9 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .auth input:focus-visible { outline: 2px solid var(--text); }
 .auth .button { justify-content: center; margin: 0; border: 0; }
 .auth .link { justify-self: center; }
+/* without the showcase beside it, the form stays in one centred column */
+.auth.single { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'brand' 'form'; grid-template-rows: auto auto; max-width: 26rem; }
+.auth.single .brand { justify-content: center; }
 .password { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; }
 .password .link { justify-self: end; color: var(--muted); font-size: 0.9rem; }
 .password input { grid-column: 1 / -1; }

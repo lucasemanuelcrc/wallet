@@ -6,6 +6,7 @@ import { AuthPage } from './AuthPage'
 import { useData } from './data'
 import { Home } from './Home'
 import { InvoicePage } from './InvoicePage'
+import { NewPasswordPage } from './NewPasswordPage'
 import { pages } from './pages'
 import { PlanningPage } from './PlanningPage'
 import { StatementPage } from './StatementPage'
@@ -18,18 +19,26 @@ const subscribe = (onChange: () => void) => {
 }
 const currentPath = () => window.location.hash.replace(/^#\/?/, '')
 
+// read before Supabase consumes the address it arrived with
+const arrived = window.location.hash
+
 export default function App() {
   const [session, setSession] = useState<Session | null>()
+  const [recovering, setRecovering] = useState(arrived.includes('type=recovery'))
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      setSession(next)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
   if (session === undefined) return null
+  if (session && recovering) return <NewPasswordPage onDone={() => { setRecovering(false); window.location.hash = '' }} />
   // the key drops every loaded value when the user changes
-  return session ? <Wallet key={session.user.id} /> : <AuthPage />
+  return session ? <Wallet key={session.user.id} /> : <AuthPage expired={arrived.includes('error_code=otp_expired')} />
 }
 
 function AccountMenu() {

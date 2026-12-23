@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { CardArt } from './CardArt'
 import { explain } from './data'
-import { strength } from './password'
+import { PasswordField } from './PasswordField'
 import { supabase } from './supabase'
 
 const messages: Record<string, string> = {
@@ -12,14 +12,25 @@ const messages: Record<string, string> = {
   over_email_send_rate_limit: 'Muitos e-mails enviados. Tente novamente mais tarde.',
 }
 
-export function AuthPage() {
-  const [signingUp, setSigningUp] = useState(false)
+const titles = {
+  in: ['Que bom te ver', 'Entre para ver como está o seu dinheiro.', 'Entrar', 'Entrando…'],
+  up: ['Vamos começar', 'Crie sua conta para reunir contas, cartões e metas num só lugar.', 'Criar conta', 'Criando conta…'],
+  forgot: ['Recuperar acesso', 'Informe seu e-mail e enviamos um link para criar outra senha.', 'Enviar link', 'Enviando…'],
+}
+
+export function AuthPage({ expired }: { expired?: boolean }) {
+  const [mode, setMode] = useState<keyof typeof titles>(expired ? 'forgot' : 'in')
+  const signingUp = mode === 'up'
+  const forgot = mode === 'forgot'
+  const [title, subtitle, action, working] = titles[mode]
   const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(expired ? 'Esse link já não vale mais. Peça um novo.' : '')
   const [busy, setBusy] = useState(false)
-  const [password, setPassword] = useState('')
-  const [visible, setVisible] = useState(false)
-  const score = strength(password)
+  const change = (next: keyof typeof titles) => {
+    setMode(next)
+    setError('')
+    setNotice('')
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -28,6 +39,14 @@ export function AuthPage() {
     setBusy(true)
     setError('')
     setNotice('')
+    if (forgot) {
+      const { error: failure } = await supabase.auth.resetPasswordForEmail(credentials.email, { redirectTo: window.location.origin })
+      setBusy(false)
+      // the same answer whether or not the address has an account
+      if (failure) setError(messages[failure.code ?? ''] ?? explain(failure))
+      else setNotice('Se houver uma conta com esse e-mail, o link chega em instantes. Olhe também o spam.')
+      return
+    }
     const { data, error: failure } = signingUp
       ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: window.location.origin } })
       : await supabase.auth.signInWithPassword(credentials)
@@ -43,42 +62,21 @@ export function AuthPage() {
         Wallet
       </p>
       <form className="panel" onSubmit={submit}>
-        <h1>{signingUp ? 'Vamos começar' : 'Que bom te ver'}</h1>
-        <p className="welcome">
-          {signingUp ? 'Crie sua conta para reunir contas, cartões e metas num só lugar.' : 'Entre para ver como está o seu dinheiro.'}
-        </p>
+        <h1>{title}</h1>
+        <p className="welcome">{subtitle}</p>
         <label>
           E-mail
           <input name="email" type="email" required autoComplete="email" />
         </label>
-        <div className="password">
-          <label htmlFor="password">Senha</label>
-          <button type="button" className="link" aria-controls="password" aria-pressed={visible} onClick={() => setVisible(!visible)}>
-            {visible ? 'Ocultar' : 'Mostrar'}<span className="sr-only"> senha</span>
-          </button>
-          <input
-            id="password" name="password" type={visible ? 'text' : 'password'} required minLength={signingUp ? 8 : undefined}
-            autoComplete={signingUp ? 'new-password' : 'current-password'} autoCapitalize="none" spellCheck={false}
-            value={password} onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
-        {signingUp && (
-          password ? (
-            <p className={`strength level-${score.level}`} role="status">
-              <meter min={0} max={3} value={score.level} aria-hidden="true" />
-              Senha: {score.label.toLowerCase()}
-            </p>
-          ) : (
-            <p className="hint">A senha precisa ter pelo menos 8 caracteres.</p>
-          )
-        )}
+        {!forgot && <PasswordField key={mode} choosing={signingUp} />}
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         <button type="submit" className="button" disabled={busy}>
-          {busy ? (signingUp ? 'Criando conta…' : 'Entrando…') : signingUp ? 'Criar conta' : 'Entrar'}
+          {busy ? working : action}
         </button>
-        <button type="button" className="link" onClick={() => { setSigningUp(!signingUp); setError(''); setNotice('') }}>
-          {signingUp ? 'Já tenho conta' : 'Criar uma conta'}
+        {mode === 'in' && <button type="button" className="link" onClick={() => change('forgot')}>Esqueci minha senha</button>}
+        <button type="button" className="link" onClick={() => change(mode === 'in' ? 'up' : 'in')}>
+          {mode === 'in' ? 'Criar uma conta' : signingUp ? 'Já tenho conta' : 'Voltar para entrar'}
         </button>
       </form>
       <div className="pitch">
