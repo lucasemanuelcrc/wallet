@@ -70,6 +70,7 @@ export function ToConfirm({ data, reload }: { data: Data; reload: () => Promise<
           </li>
         ))}
       </ul>
+      {waiting.length > 2 && <a className="link more-waiting" href="#/planejamento">Ver todas ({waiting.length})</a>}
     </section>
   )
 }

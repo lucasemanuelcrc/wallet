@@ -17,13 +17,13 @@ export function Home({ data, reload, name }: { data: Data; reload: () => Promise
 
   return (
     <>
-      <header>
-        <p className="date">{todayName.format(new Date())}</p>
-        <h1>{greeting(new Date().getHours())}{name && `, ${name}`}</h1>
-        <p className="welcome">Aqui está como seu dinheiro está hoje.</p>
-      </header>
-
       <div className="home">
+        <header>
+          <p className="date">{todayName.format(new Date())}</p>
+          <h1>{greeting(new Date().getHours())}{name && `, ${name}`}</h1>
+          <p className="welcome">Aqui está como seu dinheiro está hoje.</p>
+        </header>
+
       <div className="stack">
         <section className="panel hero" aria-labelledby="total-label">
           <div className="hero-top">
