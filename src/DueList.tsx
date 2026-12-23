@@ -1,16 +1,21 @@
+import { CalendarBoldDuotoneIcon } from '@solar-icons/react'
 import type { Data } from './data'
 import { formatDay } from './dates'
 import { formatCents } from './money'
 
 /** The invoices waiting to be paid, the closest due date first. */
-export function DueList({ data }: { data: Data }) {
+/** `marked` adds the icon used beside the titles on Contas e cartões. */
+export function DueList({ data, marked }: { data: Data; marked?: boolean }) {
   const due = data.invoices
     .filter((i) => i.status !== 'future' && i.remaining_cents > 0)
     .sort((a, b) => a.effective_due_on.localeCompare(b.effective_due_on))
 
   return (
     <section className="panel due" aria-labelledby="due-title">
-      <h2 id="due-title">Próximos vencimentos</h2>
+      <h2 id="due-title" className={marked ? 'side-title tone-yellow' : undefined}>
+        {marked && <CalendarBoldDuotoneIcon size={20} aria-hidden="true" />}
+        Próximos vencimentos
+      </h2>
       {due.length === 0 ? (
         <p className="hint">Nenhuma fatura a pagar por agora.</p>
       ) : (

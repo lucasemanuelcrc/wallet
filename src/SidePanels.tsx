@@ -1,3 +1,4 @@
+import { MoneyBagBoldDuotoneIcon } from '@solar-icons/react'
 import { byCategory } from './budget'
 import type { Data } from './data'
 import { formatMonth } from './dates'
@@ -34,7 +35,7 @@ export function Totals({ data }: { data: Data }) {
   const sum = (future: boolean) => invoices.filter((i) => (i.status === 'future') === future).reduce((total, i) => total + Math.max(i.remaining_cents, 0), 0)
   return (
     <section className="panel summary" aria-labelledby="totals-title">
-      <h2 id="totals-title">Resumo</h2>
+      <h2 id="totals-title" className="side-title tone-cyan"><MoneyBagBoldDuotoneIcon size={20} aria-hidden="true" />Resumo</h2>
       <dl>
         <div><dt>Nas contas</dt><dd>{formatCents(data.accounts.reduce((total, a) => total + a.balance_cents, 0))}</dd></div>
         <div><dt>Faturas a pagar</dt><dd>{formatCents(sum(false))}</dd></div>
