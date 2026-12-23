@@ -1,5 +1,5 @@
 import { AltArrowLeftBoldIcon, AltArrowRightBoldIcon, BillListBoldDuotoneIcon, MagnifierBoldDuotoneIcon } from '@solar-icons/react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParam } from './address'
 import { call, explain, type Data } from './data'
 import { EditEntry } from './EditEntry'
@@ -25,7 +25,7 @@ export function StatementPage({ data, reload }: Props) {
   const kind = kindParam as Kind
   const [query, setQuery] = useParam('busca', '')
   const [error, setError] = useState('')
-  const all = lines(data)
+  const all = useMemo(() => lines(data), [data]) // typing in the search must not rebuild it
   const { income, expense, balance, days } = statement(all, month.slice(0, 7), kind, query)
   const monthUsed = all.some((t) => t.date.startsWith(month.slice(0, 7)))
 

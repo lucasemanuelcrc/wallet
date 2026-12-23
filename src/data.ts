@@ -101,22 +101,32 @@ export const explain = (error: unknown) => {
     : 'Algo não saiu como esperado. Tente de novo em instantes.'
 }
 
-async function load(): Promise<Data> {
+/** What hangs on the cards has to wait for them to be refreshed. */
+async function loadCards() {
   const cards = await all<Card>('cards', 'name')
   // creates the open invoice and moves leftover credit before reading
   await Promise.all(cards.filter((c) => !c.archived_at).map((c) => call('refresh_card', { p_card: c.id })))
-  const [accounts, invoices, cardEntries, accountEntries, purchases, goals, limits, budgets, recurring, recurringPosts, categoryRows] = await Promise.all([
-    all<Account>('account_balances', 'name'),
+  const [invoices, cardEntries, purchases] = await Promise.all([
     all<Invoice>('invoice_summary', 'closing_month'),
     all<CardEntry>('card_entries', 'id'),
-    all<AccountEntry>('account_entries', 'id'),
     all<Purchase>('purchases', 'id'),
-    all<Goal>('goals', 'name'),
-    all<Limit>('category_limits', 'category'),
-    all<{ cents: number }>('budgets', 'user_id'),
-    all<Recurring>('recurring', 'day'),
-    all<RecurringPost>('recurring_posts', 'month'),
-    all<{ name: string }>('categories', 'name'),
+  ])
+  return { cards, invoices, cardEntries, purchases }
+}
+
+async function load(): Promise<Data> {
+  const [{ cards, invoices, cardEntries, purchases }, [accounts, accountEntries, goals, limits, budgets, recurring, recurringPosts, categoryRows]] = await Promise.all([
+    loadCards(),
+    Promise.all([
+      all<Account>('account_balances', 'name'),
+      all<AccountEntry>('account_entries', 'id'),
+      all<Goal>('goals', 'name'),
+      all<Limit>('category_limits', 'category'),
+      all<{ cents: number }>('budgets', 'user_id'),
+      all<Recurring>('recurring', 'day'),
+      all<RecurringPost>('recurring_posts', 'month'),
+      all<{ name: string }>('categories', 'name'),
+    ]),
   ])
   // "Outros" closes the list
   const categories = categoryRows.map((c) => c.name).sort((a, b) => Number(a === 'Outros') - Number(b === 'Outros') || a.localeCompare(b, 'pt-BR'))
