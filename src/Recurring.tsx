@@ -1,0 +1,75 @@
+import { dueDate } from './budget'
+import { call, callConfirming, type Data, type Recurring } from './data'
+import { formatDay, today } from './dates'
+import { ask, toast } from './feedback'
+import { formatCents } from './money'
+import { cents, DateField, Modal, MoneyField, text } from './ui'
+
+type Props = { item: Recurring; reload: () => Promise<unknown> }
+
+/** Where this month of a fixed cost stands. */
+export function monthState(data: Data, item: Recurring) {
+  const now = today()
+  const post = data.recurringPosts.find((p) => p.recurring_id === item.id && p.month.startsWith(now.slice(0, 7)))
+  if (post) return post.account_entry_id || post.purchase_id ? 'paid' : 'skipped'
+  if (item.paused_at) return 'paused'
+  return dueDate(item.day, now) <= now ? 'due' : 'upcoming'
+}
+
+/** One tap opens the value and date, ready to save; utility bills can be corrected there. */
+export function Confirm({ item, reload, trigger = 'Confirmar', className = 'link' }: Props & { trigger?: string; className?: string }) {
+  const now = today()
+  const due = dueDate(item.day, now)
+  return (
+    <Modal
+      title={`Confirmar ${item.name}`}
+      trigger={trigger}
+      className={className}
+      done="Lançamento feito."
+      onSave={async (form, id) => {
+        await callConfirming('confirm_recurring', { p_id: id, p_recurring: item.id, p_cents: cents(form, 'amount'), p_date: text(form, 'date') })
+        await reload()
+      }}
+    >
+      <MoneyField name="amount" label="Valor pago" min={1} value={item.cents} />
+      <DateField label="Pago em" max={now} value={due <= now ? due : now} />
+    </Modal>
+  )
+}
+
+/** For a month already paid by other means, so it stops asking. */
+export function Skip({ item, reload }: Props) {
+  const skip = async () => {
+    if (!(await ask(`Pular ${item.name} neste mês?`, 'Nada é lançado. No mês que vem ele volta.', 'Pular', false))) return
+    try {
+      await call('confirm_recurring', { p_id: crypto.randomUUID(), p_recurring: item.id, p_cents: null, p_date: today() })
+      await reload()
+      toast('Pulado neste mês.')
+    } catch {
+      toast('Não deu para pular agora. Tente de novo.')
+    }
+  }
+  return <button type="button" className="item" onClick={() => void skip()}>Pular este mês</button>
+}
+
+/** On the Home screen, only while something is waiting. */
+export function ToConfirm({ data, reload }: { data: Data; reload: () => Promise<unknown> }) {
+  const waiting = data.recurring.filter((r) => monthState(data, r) === 'due')
+  if (waiting.length === 0) return null
+  return (
+    <section className="panel due" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">A confirmar</h2>
+      <ul className="rows">
+        {waiting.map((r) => (
+          <li key={r.id} className="confirm-row">
+            <span>
+              <strong>{r.name}</strong>
+              <small>{formatDay(dueDate(r.day, today()))} · {formatCents(r.cents)}</small>
+            </span>
+            <Confirm item={r} reload={reload} className="button secondary" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

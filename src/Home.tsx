@@ -5,6 +5,7 @@ import { Goals, MonthFlow, Recent } from './HomePanels'
 import { formatCents } from './money'
 import { MonthBudget } from './MonthBudget'
 import { NewEntry } from './NewEntry'
+import { ToConfirm } from './Recurring'
 import { greeting } from './voice'
 
 const todayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -50,6 +51,7 @@ export function Home({ data, reload }: { data: Data; reload: () => Promise<unkno
       </div>
 
       <div className="below">
+        <ToConfirm data={data} reload={reload} />
         <MonthBudget data={data} reload={reload} title="Seu mês" />
         <DueList data={data} />
       </div>

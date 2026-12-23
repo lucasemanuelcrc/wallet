@@ -353,3 +353,38 @@ test('a fixed cost belongs to its owner and is paid from exactly one place', asy
   assert.equal((await rows('select * from public.recurring')).length, 0)
   await assert.rejects(add(mine.account, null), /foreign key/)
 })
+
+test('a fixed cost is recorded once a month and comes back if the entry is removed', async () => {
+  await today('2026-12-22')
+  const mine = await setup()
+  const fixed = async (account: string | null, card: string | null) => {
+    const id = randomUUID()
+    await db.query(`insert into public.recurring (id, name, cents, category, day, account_id, card_id)
+                    values ($1, 'Internet', 9990, 'Moradia', 5, $2, $3)`, [id, account, card])
+    return id
+  }
+  const posts = (id: string) => rows('select * from public.recurring_posts where recurring_id = $1', [id])
+  const confirm = (id: string, entry: string, cents: number | null = 9990) => call('confirm_recurring', entry, id, cents, '2026-12-05')
+
+  const fromAccount = await fixed(mine.account, null)
+  const entry = randomUUID()
+  await confirm(fromAccount, entry)
+  await confirm(fromAccount, randomUUID()) // a second tap records nothing
+  assert.equal((await rows(`select * from public.account_entries where description = 'Internet'`)).length, 1)
+  await call('delete_account_entry', entry)
+  assert.equal((await posts(fromAccount)).length, 0)
+
+  const onCard = await fixed(null, mine.card)
+  const purchase = randomUUID()
+  await call('confirm_recurring', purchase, onCard, 9990, '2026-12-20', false)
+  assert.equal((await posts(onCard))[0].purchase_id, purchase)
+  await call('delete_purchase', purchase)
+  assert.equal((await posts(onCard)).length, 0)
+
+  await confirm(onCard, randomUUID(), null) // skipped
+  assert.equal((await posts(onCard)).length, 1)
+  await assert.rejects(db.query('delete from public.recurring_posts'), /permission denied/)
+
+  await signIn()
+  await assert.rejects(confirm(fromAccount, randomUUID()), /RECURRING_NOT_FOUND/)
+})

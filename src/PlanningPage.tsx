@@ -6,6 +6,7 @@ import { today } from './dates'
 import { lines } from './lines'
 import { formatCents } from './money'
 import { MonthBudget } from './MonthBudget'
+import { Confirm, monthState, Skip } from './Recurring'
 import { supabase } from './supabase'
 import { ask, toast } from './feedback'
 import { cents, DayField, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
@@ -109,6 +110,8 @@ export function PlanningPage({ data, reload }: Props) {
     }
   }
 
+  const stateText = { paid: 'Confirmado neste mês · ', skipped: 'Pulado neste mês · ', paused: 'Pausado · ', due: '', upcoming: '' }
+
   return (
     <div className="planning">
       <header className="page-head">
@@ -142,10 +145,13 @@ export function PlanningPage({ data, reload }: Props) {
                   <span className="due-day"><small>dia</small> {r.day}</span>
                   <span className="what">
                     <strong>{r.name}</strong>
-                    <small>{r.paused_at ? 'Pausado · ' : ''}{sources.find(([value]) => value === sourceOf(r))?.[1] ?? 'Origem arquivada'} · {r.category}</small>
+                    <small>{stateText[monthState(data, r)]}{sources.find(([value]) => value === sourceOf(r))?.[1] ?? 'Origem arquivada'} · {r.category}</small>
+                    {monthState(data, r) === 'due' && <Confirm item={r} reload={reload} trigger="A confirmar" />}
                   </span>
                   <b>{formatCents(r.cents)}</b>
                   <Menu label={`Mais ações de ${r.name}`}>
+                    {monthState(data, r) === 'upcoming' && <Confirm item={r} reload={reload} trigger="Confirmar este mês" className="item" />}
+                    {(monthState(data, r) === 'due' || monthState(data, r) === 'upcoming') && <Skip item={r} reload={reload} />}
                     {recurringForm(r)}
                     <button type="button" className="item" onClick={() => void pause(r)}>{r.paused_at ? 'Retomar' : 'Pausar'}</button>
                     <button type="button" className="item" onClick={() => void remove(`Excluir ${r.name}?`, 'Os lançamentos já feitos continuam como estão.', 'Gasto fixo excluído.', 'recurring', 'id', r.id)}>Excluir</button>

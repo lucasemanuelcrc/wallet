@@ -441,3 +441,7 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 /* air between the header button and the first dividing line, and titles level with or without a button */
 .holdings-head + .rows { margin-top: 1rem; }
 .plan-card .holdings-head { min-height: 3.25rem; align-content: center; }
+.fixed-row .what .link { justify-self: start; margin: 0.25rem 0 0; color: var(--yellow); }
+.confirm-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.confirm-row span { display: grid; min-width: 0; }
+.confirm-row .button { flex: none; margin: 0; white-space: nowrap; }
