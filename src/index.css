@@ -382,12 +382,10 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
   .side { position: sticky; top: 7rem; }
   .with-side > .side.first { grid-column: 2; grid-row: 1; }
   .with-side > .side.first + * { grid-column: 1; grid-row: 1; }
-  /* the greeting is part of the grid, so the side column starts level with it and fits the screen */
-  main:has(.home) { padding-block: 5.75rem 1.5rem; }
-  .home { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; grid-template-rows: auto auto 1fr; gap: 1.25rem; align-items: start; }
-  .home > :not(.below) { grid-column: 1; }
-  .home .stack { margin-top: 2rem; }
-  .home .below { grid-column: 2; grid-row: 1 / span 3; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; }
+  /* a little closer to the bar, so two things to confirm still fit without scrolling */
+  main:has(.home) { padding-block: 4.5rem 1.5rem; }
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; grid-template-rows: auto 1fr; gap: 1.25rem; align-items: start; }
+  .home .below { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: minmax(0, 1fr); margin-top: 3rem; padding: 0; }
   .home .extra { margin: 0; padding: 0; }
   /* two waiting at most, so the column does not grow with every subscription */
   .home .confirm-row:nth-child(n + 3) { display: none; }
