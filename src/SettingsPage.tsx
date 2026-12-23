@@ -1,6 +1,7 @@
 import { AltArrowDownBoldIcon, ShieldKeyholeBoldDuotoneIcon, TagBoldDuotoneIcon, TuningSquare2BoldDuotoneIcon } from '@solar-icons/react'
 import { useRef, useState, type ReactNode } from 'react'
 import { removePhoto, savePhoto } from './avatar'
+import { Captcha } from './Captcha'
 import { CardHead } from './CardHead'
 import { categoryIcon } from './categoryIcons'
 import { call, explain, lockedCategories, type Data } from './data'
@@ -8,7 +9,7 @@ import { ask, toast } from './feedback'
 import { BudgetForm } from './MonthBudget'
 import { formatCents } from './money'
 import { PasswordField } from './PasswordField'
-import { supabase } from './supabase'
+import { captchaToken, supabase } from './supabase'
 import { Menu, Modal, NameField, text } from './ui'
 
 type Props = { data: Data; reload: () => Promise<unknown>; userId: string; name: string; email: string; photo: string }
@@ -29,8 +30,8 @@ function Section({ children, ...head }: SectionProps) {
 
 async function changePassword(form: FormData, email: string) {
   // asked again so an open, unattended session is not enough to take the account
-  const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: String(form.get('current')) })
-  if (wrong) throw new Error(wrong.code === 'invalid_credentials' ? 'WRONG_PASSWORD' : wrong.message)
+  const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: String(form.get('current')), options: { captchaToken: captchaToken(form) } })
+  if (wrong) throw new Error(wrong.code === 'invalid_credentials' ? 'WRONG_PASSWORD' : wrong.code ?? wrong.message)
   // current_password is what Supabase itself checks when "Require current password" is on
   const { error } = await supabase.auth.updateUser({ password: String(form.get('password')), current_password: String(form.get('current')) })
   if (error) throw new Error(error.code ?? error.message)
@@ -39,6 +40,7 @@ async function changePassword(form: FormData, email: string) {
 export function SettingsPage({ data, reload, userId, name, email, photo }: Props) {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [attempt, setAttempt] = useState(0) // a captcha answer is good for one request
   const picker = useRef<HTMLInputElement>(null)
 
   const changePhoto = async (change: () => Promise<unknown>, done: string) => {
@@ -159,12 +161,13 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
         <Section Icon={ShieldKeyholeBoldDuotoneIcon} tone="blue" title="Segurança" subtitle="Senha e aparelhos conectados">
           <div className="setting">
             <span>Senha</span>
-            <Modal title="Alterar senha" trigger="Alterar" className="link" submit="Alterar senha" done="Senha alterada." onSave={(form) => changePassword(form, email)}>
+            <Modal title="Alterar senha" trigger="Alterar" className="link" submit="Alterar senha" done="Senha alterada." onSave={(form) => changePassword(form, email).finally(() => setAttempt((n) => n + 1))}>
               <label>
                 Senha atual
                 <input name="current" type="password" required autoComplete="current-password" />
               </label>
               <PasswordField label="Nova senha" choosing />
+              <Captcha key={attempt} />
             </Modal>
           </div>
           <div className="setting">

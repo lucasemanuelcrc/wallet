@@ -309,6 +309,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .auth .brand { justify-content: center; }
 @media (min-width: 52rem) { .auth .brand { justify-content: flex-start; } }
 .auth form { display: grid; gap: 1rem; padding: 2rem; }
+/* Turnstile is never narrower than 300px: it borrows from the padding on small phones */
+.captcha { min-width: 0; margin-inline: -0.75rem; }
 .auth label { display: grid; gap: 0.4rem; }
 .auth input { width: 100%; padding: 0.65rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .auth input:focus-visible { outline: 2px solid var(--text); }
