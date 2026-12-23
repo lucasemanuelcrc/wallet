@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { CardArt } from './CardArt'
 import { explain } from './data'
+import { strength } from './password'
 import { supabase } from './supabase'
 
 const messages: Record<string, string> = {
@@ -16,6 +17,9 @@ export function AuthPage() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [password, setPassword] = useState('')
+  const [visible, setVisible] = useState(false)
+  const score = strength(password)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -47,14 +51,32 @@ export function AuthPage() {
           E-mail
           <input name="email" type="email" required autoComplete="email" />
         </label>
-        <label>
-          Senha
-          <input name="password" type="password" required minLength={signingUp ? 8 : undefined} autoComplete={signingUp ? 'new-password' : 'current-password'} />
-        </label>
-        {signingUp && <p className="hint">A senha precisa ter pelo menos 8 caracteres.</p>}
+        <div className="password">
+          <label htmlFor="password">Senha</label>
+          <button type="button" className="link" aria-controls="password" aria-pressed={visible} onClick={() => setVisible(!visible)}>
+            {visible ? 'Ocultar' : 'Mostrar'}<span className="sr-only"> senha</span>
+          </button>
+          <input
+            id="password" name="password" type={visible ? 'text' : 'password'} required minLength={signingUp ? 8 : undefined}
+            autoComplete={signingUp ? 'new-password' : 'current-password'} autoCapitalize="none" spellCheck={false}
+            value={password} onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        {signingUp && (
+          password ? (
+            <p className={`strength level-${score.level}`} role="status">
+              <meter min={0} max={3} value={score.level} aria-hidden="true" />
+              Senha: {score.label.toLowerCase()}
+            </p>
+          ) : (
+            <p className="hint">A senha precisa ter pelo menos 8 caracteres.</p>
+          )
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        <button type="submit" className="button" disabled={busy}>{signingUp ? 'Criar conta' : 'Entrar'}</button>
+        <button type="submit" className="button" disabled={busy}>
+          {busy ? (signingUp ? 'Criando conta…' : 'Entrando…') : signingUp ? 'Criar conta' : 'Entrar'}
+        </button>
         <button type="button" className="link" onClick={() => { setSigningUp(!signingUp); setError(''); setNotice('') }}>
           {signingUp ? 'Já tenho conta' : 'Criar uma conta'}
         </button>

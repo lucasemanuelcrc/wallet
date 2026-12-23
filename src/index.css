@@ -312,6 +312,17 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .auth input:focus-visible { outline: 2px solid var(--text); }
 .auth .button { justify-content: center; margin: 0; border: 0; }
 .auth .link { justify-self: center; }
+.password { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; }
+.password .link { justify-self: end; color: var(--muted); font-size: 0.9rem; }
+.password input { grid-column: 1 / -1; }
+.auth .button:disabled { opacity: 0.7; cursor: progress; }
+.strength { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); font-size: 0.95rem; }
+.strength meter { flex: 1; height: 0.4rem; appearance: none; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.1); }
+.strength meter::-webkit-meter-bar { border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.1); }
+.strength meter::-webkit-meter-optimum-value { border-radius: 999px; background: var(--tone, #ff9b8a); }
+.strength meter:-moz-meter-optimum::-moz-meter-bar { border-radius: 999px; background: var(--tone, #ff9b8a); }
+.level-2 { --tone: var(--yellow); }
+.level-3 { --tone: var(--cyan); }
 
 .details { display: grid; gap: 1rem; }
 .details ul { list-style: none; }
@@ -401,3 +412,5 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
   .nav::before { transition: none !important; }
   .page, .loading span { animation: none; }
 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
