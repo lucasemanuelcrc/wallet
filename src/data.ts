@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, startTransition } from 'react'
 import { ask } from './feedback'
 import { supabase } from './supabase'
 
@@ -137,7 +137,7 @@ export function useData() {
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
   const reload = useCallback(
-    () => load().then((next) => { setData(next); setError('') }, (e) => setError(explain(e))),
+    () => load().then((next) => { startTransition(() => setData(next)); setError('') }, (e) => setError(explain(e))),
     [],
   )
   useEffect(() => { void reload() }, [reload])

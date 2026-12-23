@@ -1,6 +1,6 @@
 import { UserCircleBoldDuotoneIcon } from '@solar-icons/react'
 import type { Session, User } from '@supabase/supabase-js'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { addTransitionType, startTransition, useEffect, useState, ViewTransition } from 'react'
 import { AccountsPage } from './AccountsPage'
 import { AuthPage } from './AuthPage'
 import { usePhoto } from './avatar'
@@ -15,12 +15,33 @@ import { StatementPage } from './StatementPage'
 import { supabase } from './supabase'
 import { Menu } from './ui'
 
-const subscribe = (onChange: () => void) => {
-  window.addEventListener('hashchange', onChange)
-  return () => window.removeEventListener('hashchange', onChange)
-}
 // what a screen keeps after "?" is its own, and must not remount it
 const currentPath = () => window.location.hash.replace(/^#\/?/, '').split('?')[0]
+
+/** The screen in the address. A change is a transition, so it can be animated (an external store never is). */
+function usePath() {
+  const [path, setPath] = useState(currentPath)
+  useEffect(() => {
+    let last = currentPath()
+    const onChange = () => {
+      const next = currentPath()
+      if (next === last) return
+      // only going into an invoice and back out has a direction; the tabs just fade
+      const deeper = Number(next.startsWith('fatura')) - Number(last.startsWith('fatura'))
+      last = next
+      startTransition(() => {
+        if (deeper) addTransitionType(deeper > 0 ? 'nav-forward' : 'nav-back')
+        setPath(next)
+      })
+    }
+    window.addEventListener('hashchange', onChange)
+    onChange()
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  return path
+}
+
+const slide = { 'nav-forward': 'nav-forward', 'nav-back': 'nav-back', default: 'fade' }
 
 // read before Supabase consumes the address it arrived with
 const arrived = window.location.hash
@@ -57,7 +78,7 @@ function Wallet({ user }: { user: User }) {
   const name = String(user.user_metadata.name ?? '')
   const photo = usePhoto(user.id, user.user_metadata.photo)
   const { data, error, reload } = useData()
-  const path = useSyncExternalStore(subscribe, currentPath)
+  const path = usePath()
   const [root, id] = path.split('/')
   const page = pages.find((p) => p.path === (root === 'fatura' ? 'contas' : root)) ?? pages[0]
 
@@ -93,16 +114,21 @@ function Wallet({ user }: { user: User }) {
             <button type="button" className="link" onClick={() => void reload()}>Tentar novamente</button>
           </div>
         )}
-        <div className="page" key={path}>
+        <ViewTransition key={path} enter={slide} exit={slide} default="none">
+        <div className="page">
           {!data ? (
             !error && (
-              <div className="loading" role="status">
-                <p>Organizando suas informações…</p>
-                <span className="panel" />
-                <span className="panel" />
-              </div>
+              <ViewTransition exit="fade" default="none">
+                <div className="loading" role="status">
+                  <p>Organizando suas informações…</p>
+                  <span className="panel" />
+                  <span className="panel" />
+                </div>
+              </ViewTransition>
             )
-          ) : root === 'fatura' ? (
+          ) : (
+          <ViewTransition enter="fade" default="none">
+          <div>{root === 'fatura' ? (
             <InvoicePage key={id} cardId={id} data={data} reload={reload} />
           ) : root === 'configuracoes' ? (
             <SettingsPage data={data} reload={reload} userId={user.id} name={name} email={user.email ?? ''} photo={photo} />
@@ -114,8 +140,11 @@ function Wallet({ user }: { user: User }) {
             <PlanningPage data={data} reload={reload} />
           ) : (
             <Home data={data} reload={reload} name={name} />
+          )}</div>
+          </ViewTransition>
           )}
         </div>
+        </ViewTransition>
       </main>
     </>
   )
