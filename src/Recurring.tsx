@@ -1,4 +1,4 @@
-import { dueDate } from './budget'
+import { chargedIn, dueDate } from './budget'
 import { call, callConfirming, type Data, type Recurring } from './data'
 import { formatDay, today } from './dates'
 import { ask, toast } from './feedback'
@@ -13,6 +13,8 @@ export function monthState(data: Data, item: Recurring) {
   const post = data.recurringPosts.find((p) => p.recurring_id === item.id && p.month.startsWith(now.slice(0, 7)))
   if (post) return post.account_entry_id || post.purchase_id ? 'paid' : 'skipped'
   if (item.paused_at) return 'paused'
+  // shortcut: a yearly cost can only be confirmed in its own month, add an early payment if it is asked for
+  if (!chargedIn(item, now)) return 'later'
   return dueDate(item.day, now) <= now ? 'due' : 'upcoming'
 }
 
@@ -41,7 +43,7 @@ export function Confirm({ item, reload, trigger = 'Confirmar', className = 'link
 /** For a month already paid by other means, so it stops asking. */
 export function Skip({ item, reload }: Props) {
   const skip = async () => {
-    if (!(await ask(`Pular ${item.name} neste mês?`, 'Nada é lançado. No mês que vem ele volta.', 'Pular', false))) return
+    if (!(await ask(`Pular ${item.name} neste mês?`, `Nada é lançado. No ${item.yearly_month ? 'ano' : 'mês'} que vem ele volta.`, 'Pular', false))) return
     try {
       await call('confirm_recurring', { p_id: crypto.randomUUID(), p_recurring: item.id, p_cents: null, p_date: today() })
       await reload()

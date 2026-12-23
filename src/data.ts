@@ -24,6 +24,8 @@ export type Limit = { category: string; cents: number }
 export type Recurring = {
   id: string; name: string; cents: number; category: string; day: number
   account_id: string | null; card_id: string | null; paused_at: string | null
+  /** 1-12 when charged once a year, in that month; null every month. */
+  yearly_month: number | null
 }
 
 /** A month of a fixed cost already dealt with; with neither id it was skipped. */

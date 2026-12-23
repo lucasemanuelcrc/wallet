@@ -1,5 +1,5 @@
 import { CalendarBoldDuotoneIcon } from '@solar-icons/react'
-import { monthlyFixed } from './budget'
+import { yearlyFixed } from './budget'
 import { CardHead } from './CardHead'
 import { categoryIcon } from './categoryIcons'
 import { explain, type Recurring } from './data'
@@ -10,7 +10,12 @@ import { Confirm, monthState, Skip } from './Recurring'
 import { supabase } from './supabase'
 import { cents, DayField, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
 
-const stateText = { paid: 'Confirmado neste mês · ', skipped: 'Pulado neste mês · ', paused: 'Pausado · ', due: '', upcoming: '' }
+const stateText = { paid: 'Confirmado neste mês · ', skipped: 'Pulado neste mês · ', paused: 'Pausado · ', due: '', upcoming: '', later: '' }
+
+const months = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, i)))
+// "0" is every month: a required select cannot submit an empty value
+const repeats: [string, string][] = [['0', 'Todo mês'], ...months.map((m, i): [string, string] => [String(i + 1), `Todo ano em ${m}`])]
+const whenCharged = (r: Recurring) => (r.yearly_month ? `todo ano em ${r.day} de ${months[r.yearly_month - 1]}` : `dia ${r.day}`)
 
 export function FixedCostsCard({ data, reload, onError }: CardProps) {
   const { recurring } = data
@@ -21,6 +26,7 @@ export function FixedCostsCard({ data, reload, onError }: CardProps) {
     ...data.cards.filter((c) => !c.archived_at).map((c): [string, string] => [`card:${c.id}`, `Cartão ${c.name}`]),
   ]
   const sourceOf = (r: Recurring) => (r.card_id ? `card:${r.card_id}` : `account:${r.account_id}`)
+  const yearly = yearlyFixed(recurring)
 
   const recurringForm = (item?: Recurring, trigger?: string) => (
     <Modal
@@ -32,13 +38,14 @@ export function FixedCostsCard({ data, reload, onError }: CardProps) {
         const [kind, source] = text(form, 'source').split(':')
         return save(supabase.from('recurring').upsert({
           id: item?.id ?? id, name: text(form, 'name'), cents: cents(form, 'amount'), category: text(form, 'category'),
-          day: Number(text(form, 'day')), account_id: kind === 'account' ? source : null, card_id: kind === 'card' ? source : null,
+          day: Number(text(form, 'day')), yearly_month: Number(text(form, 'repeat')) || null, account_id: kind === 'account' ? source : null, card_id: kind === 'card' ? source : null,
         }))
       }}
     >
       <NameField placeholder="Ex.: aluguel, streaming…" value={item?.name} />
-      <MoneyField name="amount" label="Valor por mês" min={1} value={item?.cents} />
+      <MoneyField name="amount" label="Valor da cobrança" min={1} value={item?.cents} />
       <Select name="category" label="Categoria" value={item?.category} options={data.categories.filter((c) => c !== 'Salário').map((c) => [c, c])} />
+      <Select name="repeat" label="Repete" value={String(item?.yearly_month ?? 0)} options={repeats} />
       <DayField name="day" label="Dia do mês" value={item?.day} />
       <Select name="source" label="Sai de" value={item && sourceOf(item)} options={sources} />
     </Modal>
@@ -56,13 +63,14 @@ export function FixedCostsCard({ data, reload, onError }: CardProps) {
 
   return (
     <section className="panel holdings wide">
-      <CardHead Icon={CalendarBoldDuotoneIcon} tone="cyan" title="Assinaturas e gastos fixos" subtitle="O que volta todo mês">
+      <CardHead Icon={CalendarBoldDuotoneIcon} tone="cyan" title="Assinaturas e gastos fixos" subtitle="O que se repete">
         {recurring.length > 0 && recurringForm()}
       </CardHead>
       {recurring.length > 0 && (
         <p className="figure tone-cyan">
-          <b>{formatCents(monthlyFixed(recurring))}</b>
-          <span>por mês · {formatCents(monthlyFixed(recurring) * 12)} por ano</span>
+          <b>{formatCents(Math.round(yearly / 12))}</b>
+          {/* yearly charges are spread over the twelve months */}
+          <span>por mês{recurring.some((r) => r.yearly_month) && ' em média'} · {formatCents(yearly)} por ano</span>
         </p>
       )}
       {recurring.length === 0 ? (
@@ -79,7 +87,7 @@ export function FixedCostsCard({ data, reload, onError }: CardProps) {
               <span className="cat"><Icon size={20} aria-hidden="true" /></span>
               <span className="what">
                 <strong>{r.name}</strong>
-                <small>dia {r.day} · {stateText[monthState(data, r)]}{sources.find(([value]) => value === sourceOf(r))?.[1] ?? 'Origem arquivada'} · {r.category}</small>
+                <small>{whenCharged(r)} · {stateText[monthState(data, r)]}{sources.find(([value]) => value === sourceOf(r))?.[1] ?? 'Origem arquivada'} · {r.category}</small>
                 {monthState(data, r) === 'due' && <Confirm item={r} reload={reload} trigger="Confirmar" />}
               </span>
               <b>{formatCents(r.cents)}</b>

@@ -16,9 +16,13 @@ export function monthSpending({ invoices, accountEntries }: Spent, month: string
   return { bills, expenses }
 }
 
-/** What the fixed costs take in a month; paused ones are left out. */
-export const monthlyFixed = (items: readonly { cents: number; paused_at: string | null }[]) =>
-  items.reduce((sum, r) => sum + (r.paused_at ? 0 : r.cents), 0)
+/** What the fixed costs take in a year; paused ones are left out. */
+export const yearlyFixed = (items: readonly { cents: number; paused_at: string | null; yearly_month?: number | null }[]) =>
+  items.reduce((sum, r) => sum + (r.paused_at ? 0 : r.cents * (r.yearly_month ? 1 : 12)), 0)
+
+/** Whether a fixed cost is charged in the month of `date`. */
+export const chargedIn = (item: { yearly_month?: number | null }, date: string) =>
+  !item.yearly_month || item.yearly_month === Number(date.slice(5, 7))
 
 /** The date a fixed cost falls due in the month of `date`. */
 export function dueDate(day: number, date: string) {
@@ -35,7 +39,7 @@ type Fixed = { recurring: readonly Recurring[]; recurringPosts: readonly Recurri
 export function committed({ recurring, recurringPosts, cards }: Fixed, date: string) {
   const month = date.slice(0, 7)
   return recurring
-    .filter((r) => !r.paused_at && !recurringPosts.some((p) => p.recurring_id === r.id && p.month.startsWith(month)))
+    .filter((r) => !r.paused_at && chargedIn(r, date) && !recurringPosts.some((p) => p.recurring_id === r.id && p.month.startsWith(month)))
     .filter((r) => {
       if (!r.card_id) return true
       const card = cards.find((c) => c.id === r.card_id)

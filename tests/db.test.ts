@@ -354,6 +354,7 @@ test('a fixed cost belongs to its owner and is paid from exactly one place', asy
   await add(null, mine.card)
   await assert.rejects(add(mine.account, mine.card), /check/)
   await assert.rejects(add(null, null), /check/)
+  await assert.rejects(db.query('update public.recurring set yearly_month = 13'), /check/)
 
   await signIn()
   assert.equal((await rows('select * from public.recurring')).length, 0)
