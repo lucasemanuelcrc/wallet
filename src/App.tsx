@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { AccountsPage } from './AccountsPage'
 import { AuthPage } from './AuthPage'
+import { usePhoto } from './avatar'
 import { useData } from './data'
 import { Home } from './Home'
 import { InvoicePage } from './InvoicePage'
@@ -42,9 +43,9 @@ export default function App() {
   return session ? <Wallet key={session.user.id} user={session.user} /> : <AuthPage expired={arrived.includes('error_code=otp_expired')} />
 }
 
-function AccountMenu() {
+function AccountMenu({ photo }: { photo: string }) {
   return (
-    <Menu label="Sua conta" className="account" trigger={<UserCircleBoldDuotoneIcon size={24} aria-hidden="true" />}>
+    <Menu label="Sua conta" className="account" trigger={photo ? <img src={photo} alt="" /> : <UserCircleBoldDuotoneIcon size={24} aria-hidden="true" />}>
       <a className="item" href="#/configuracoes" onClick={(e) => e.currentTarget.dispatchEvent(new Event('close'))}>Configurações</a>
       <button type="button" className="item" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sair</button>
     </Menu>
@@ -53,6 +54,7 @@ function AccountMenu() {
 
 function Wallet({ user }: { user: User }) {
   const name = String(user.user_metadata.name ?? '')
+  const photo = usePhoto(user.id, user.user_metadata.photo)
   const { data, error, reload } = useData()
   const path = useSyncExternalStore(subscribe, currentPath)
   const [root, id] = path.split('/')
@@ -71,7 +73,7 @@ function Wallet({ user }: { user: User }) {
             <span>{label}</span>
           </a>
         ))}
-        <AccountMenu />
+        <AccountMenu photo={photo} />
       </nav>
 
       <main>
@@ -80,7 +82,7 @@ function Wallet({ user }: { user: User }) {
             <img src="/favicon.svg" width="40" height="40" alt="" />
             Wallet
           </a>
-          <AccountMenu />
+          <AccountMenu photo={photo} />
         </div>
         {error && (
           <div className="panel notice" role="alert">
@@ -100,7 +102,7 @@ function Wallet({ user }: { user: User }) {
           ) : root === 'fatura' ? (
             <InvoicePage key={id} cardId={id} data={data} reload={reload} />
           ) : root === 'configuracoes' ? (
-            <SettingsPage data={data} reload={reload} name={name} email={user.email ?? ''} />
+            <SettingsPage data={data} reload={reload} userId={user.id} name={name} email={user.email ?? ''} photo={photo} />
           ) : page.path === 'extrato' ? (
             <StatementPage data={data} reload={reload} />
           ) : page.path === 'contas' ? (

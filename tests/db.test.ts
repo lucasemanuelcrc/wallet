@@ -17,6 +17,12 @@ before(async () => {
       $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to authenticated, anon;
     grant execute on function auth.uid() to authenticated, anon;
+    create schema storage;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (bucket_id text, name text);
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated, anon;
+    grant all on storage.objects to authenticated, anon;
   `)
   for (const file of readdirSync(migrations).sort()) await db.exec(readFileSync(new URL(file, migrations), 'utf8'))
   await db.exec(`create or replace function private.app_today() returns date language sql stable as
@@ -411,4 +417,14 @@ test('renaming a category follows it everywhere; deleting moves what used it to 
   const names = (await rows('select name from public.categories')).map((r) => r.name)
   assert.ok(names.includes('Presentes') && names.includes('Assinaturas') && !names.includes('Diversão'))
   await assert.rejects(db.query('delete from public.categories'), /permission denied/)
+})
+
+test('a profile photo is reachable only by its owner', async () => {
+  const put = (name: string) => db.query(`insert into storage.objects values ('avatars', $1)`, [name])
+  const owner = await signIn()
+  await put(`${owner}/avatar`)
+  await assert.rejects(put(`${owner}/another`), /row-level security/)
+  await signIn()
+  await assert.rejects(put(`${owner}/avatar`), /row-level security/)
+  assert.equal((await rows('select * from storage.objects')).length, 0)
 })

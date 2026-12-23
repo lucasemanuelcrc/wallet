@@ -1,5 +1,6 @@
 import { AltArrowDownBoldIcon, ShieldKeyholeBoldDuotoneIcon, TagBoldDuotoneIcon, TuningSquare2BoldDuotoneIcon } from '@solar-icons/react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { removePhoto, savePhoto } from './avatar'
 import { CardHead } from './CardHead'
 import { categoryIcon } from './categoryIcons'
 import { call, explain, lockedCategories, type Data } from './data'
@@ -10,7 +11,7 @@ import { PasswordField } from './PasswordField'
 import { supabase } from './supabase'
 import { Menu, Modal, NameField, text } from './ui'
 
-type Props = { data: Data; reload: () => Promise<unknown>; name: string; email: string }
+type Props = { data: Data; reload: () => Promise<unknown>; userId: string; name: string; email: string; photo: string }
 
 type SectionProps = { Icon: typeof TagBoldDuotoneIcon; tone: 'cyan' | 'blue' | 'yellow'; title: string; subtitle: string; children: ReactNode }
 
@@ -34,8 +35,23 @@ async function changePassword(form: FormData, email: string) {
   if (error) throw new Error(error.code ?? error.message)
 }
 
-export function SettingsPage({ data, reload, name, email }: Props) {
+export function SettingsPage({ data, reload, userId, name, email, photo }: Props) {
   const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+
+  const changePhoto = async (change: () => Promise<unknown>, done: string) => {
+    setError('')
+    setSending(true)
+    try {
+      await change()
+      toast(done)
+    } catch (e) {
+      setError(explain(e))
+    } finally {
+      setSending(false)
+    }
+  }
 
   const save = async (from: string | null, to: string | null) => {
     await call('save_category', { p_old: from, p_new: to })
@@ -67,10 +83,24 @@ export function SettingsPage({ data, reload, name, email }: Props) {
         {error && <p className="panel notice error" role="alert">{error}</p>}
 
         <section className="panel profile">
-          <span className="avatar" aria-hidden="true">{(name || email).charAt(0).toUpperCase()}</span>
+          {photo ? <img className="avatar" src={photo} alt="Sua foto" /> : <span className="avatar" aria-hidden="true">{(name || email).charAt(0).toUpperCase()}</span>}
           <div>
             <h2>{name || 'Sem nome'}</h2>
             <p>{email}</p>
+            <p className="photo-actions">
+              <button type="button" className="link" disabled={sending} onClick={() => picker.current?.click()}>
+                {sending ? 'Salvando…' : photo ? 'Trocar foto' : 'Colocar foto'}
+              </button>
+              {photo && !sending && <button type="button" className="link" onClick={() => void changePhoto(() => removePhoto(userId), 'Foto removida.')}>Remover</button>}
+            </p>
+            <input
+              ref={picker} type="file" accept="image/*" hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = '' // the same file can be chosen again
+                if (file) void changePhoto(() => savePhoto(userId, file), 'Foto salva.')
+              }}
+            />
           </div>
           <Modal
             title="Alterar nome"

@@ -504,3 +504,6 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-color: color-mix(in srgb, var(--blue) 45%, var(--bg)) var(--bg); }
 }
+img.avatar { object-fit: cover; }
+.account img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.photo-actions { display: flex; gap: 1rem; margin-top: 0.25rem; }

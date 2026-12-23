@@ -86,6 +86,7 @@ const messages: Record<string, string> = {
   WRONG_PASSWORD: 'A senha atual não confere.',
   same_password: 'Use uma senha diferente da atual.',
   weak_password: 'Escolha uma senha mais forte.',
+  BAD_IMAGE: 'Não deu para ler essa imagem. Tente uma foto em JPG ou PNG.',
   CATEGORY_EXISTS: 'Já existe uma categoria com esse nome.',
   CATEGORY_LOCKED: 'Essa categoria é padrão e não pode ser alterada.',
   cards_check: 'Fechamento e vencimento precisam ser em dias diferentes.',
