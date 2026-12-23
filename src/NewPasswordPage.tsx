@@ -7,6 +7,7 @@ import { supabase } from './supabase'
 const messages: Record<string, string> = {
   same_password: 'Use uma senha diferente da atual.',
   weak_password: 'Escolha uma senha mais forte.',
+  reauthentication_needed: 'Esse link ficou antigo. Toque em Cancelar e peça um novo em “Esqueci minha senha”.',
 }
 
 /** Shown when the person arrives through the recovery link sent by e-mail. */

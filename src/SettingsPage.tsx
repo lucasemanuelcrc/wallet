@@ -31,7 +31,8 @@ async function changePassword(form: FormData, email: string) {
   // asked again so an open, unattended session is not enough to take the account
   const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: String(form.get('current')) })
   if (wrong) throw new Error(wrong.code === 'invalid_credentials' ? 'WRONG_PASSWORD' : wrong.message)
-  const { error } = await supabase.auth.updateUser({ password: String(form.get('password')) })
+  // current_password is what Supabase itself checks when "Require current password" is on
+  const { error } = await supabase.auth.updateUser({ password: String(form.get('password')), current_password: String(form.get('current')) })
   if (error) throw new Error(error.code ?? error.message)
 }
 

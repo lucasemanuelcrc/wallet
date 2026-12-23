@@ -87,6 +87,8 @@ const messages: Record<string, string> = {
   INVOICE_NOT_CLOSED: 'Só é possível levar o saldo de uma fatura fechada.',
   PURCHASE_CLOSED: 'Essa compra já foi cancelada ou excluída.',
   WRONG_PASSWORD: 'A senha atual não confere.',
+  current_password_mismatch: 'A senha atual não confere.',
+  reauthentication_needed: 'Por segurança, saia da conta, entre de novo e troque a senha em seguida.',
   same_password: 'Use uma senha diferente da atual.',
   weak_password: 'Escolha uma senha mais forte.',
   BAD_IMAGE: 'Não deu para ler essa imagem. Tente uma foto em JPG ou PNG.',
