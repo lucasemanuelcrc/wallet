@@ -423,10 +423,7 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows li { border-top: 1px solid var(--line); padding: 0.75rem 0; overflow-wrap: anywhere; }
 .rows .more { position: static; }
-.fixed-row { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: start; }
-/* "dia 5" sits on the same line as the name */
-.fixed-row .due-day { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
-.fixed-row .due-day small { font-weight: 400; }
+.fixed-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: start; }
 /* as tall as one line of text, so the dots sit on the name line */
 .fixed-row .more { display: grid; place-items: center; height: 1lh; min-height: 0; padding-block: 0; }
 .fixed-row .what { display: grid; }
@@ -438,10 +435,28 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .columns > .plan-card { align-self: stretch; display: flex; flex-direction: column; min-height: 17rem; }
 .plan-card .empty { flex: 1; align-content: center; padding-block: 0.5rem; }
 .see-all { margin-top: auto; align-self: center; }
-/* air between the header button and the first dividing line, and titles level with or without a button */
-.holdings-head + .rows { margin-top: 1rem; }
-.plan-card .holdings-head { min-height: 3.25rem; align-content: center; }
 .fixed-row .what .link { justify-self: start; margin: 0.25rem 0 0; color: var(--yellow); }
 .confirm-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .confirm-row span { display: grid; min-width: 0; }
 .confirm-row .button { flex: none; margin: 0; white-space: nowrap; }
+/* card headers: a coloured icon, the name in the brand face, then the number that matters */
+.tone-cyan { --tone: var(--cyan); }
+.tone-blue { --tone: #8fb0ff; }
+.tone-yellow { --tone: var(--yellow); }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; min-height: 3.25rem; }
+.card-head > div { flex: 1 1 8.5rem; min-width: 0; }
+.card-head h2 { color: var(--text); font-family: 'Young Serif', serif; font-weight: 400; font-size: 1.15rem; line-height: 1.25; }
+.card-head p { color: var(--muted); font-size: 0.85rem; }
+.badge { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 14px; color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); }
+.figure { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; margin: 1rem 0; color: var(--muted); font-size: 0.9rem; }
+.figure b { color: var(--tone); font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card-head + .rows, .card-head + .empty { margin-top: 1rem; }
+.cat { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: rgb(91 140 255 / 0.16); color: #8fb0ff; }
+.bar-row strong { display: flex; align-items: center; gap: 0.4rem; }
+.bar-row strong svg { color: var(--tone); flex: none; }
+/* on a phone the value goes under the name, so the details have the width */
+@media (max-width: 30rem) {
+  .fixed-row { grid-template-columns: 2.25rem minmax(0, 1fr) auto; row-gap: 0.25rem; }
+  .fixed-row b { grid-column: 2; grid-row: 2; }
+  .fixed-row .more { grid-column: 3; grid-row: 1; }
+}

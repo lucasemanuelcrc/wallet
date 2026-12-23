@@ -1,6 +1,8 @@
 import { CalendarBoldDuotoneIcon, TargetBoldDuotoneIcon, WalletBoldDuotoneIcon } from '@solar-icons/react'
 import { useState } from 'react'
 import { monthlyFixed } from './budget'
+import { CardHead } from './CardHead'
+import { categoryIcon } from './categoryIcons'
 import { categories, explain, type Data, type Goal, type Recurring } from './data'
 import { today } from './dates'
 import { lines } from './lines'
@@ -126,13 +128,15 @@ export function PlanningPage({ data, reload }: Props) {
 
       <div className="columns">
         <section className="panel holdings wide">
-          <div className="holdings-head">
-            <div>
-              <h2>Assinaturas e gastos fixos</h2>
-              {recurring.length > 0 && <span className="muted">{formatCents(monthlyFixed(recurring))} por mês</span>}
-            </div>
+          <CardHead Icon={CalendarBoldDuotoneIcon} tone="cyan" title="Assinaturas e gastos fixos" subtitle="O que volta todo mês">
             {recurring.length > 0 && recurringForm()}
-          </div>
+          </CardHead>
+          {recurring.length > 0 && (
+            <p className="figure tone-cyan">
+              <b>{formatCents(monthlyFixed(recurring))}</b>
+              <span>por mês · {formatCents(monthlyFixed(recurring) * 12)} por ano</span>
+            </p>
+          )}
           {recurring.length === 0 ? (
             <Empty Icon={CalendarBoldDuotoneIcon} title="O que volta todo mês" text={sources.length ? 'Cadastre aluguel, assinaturas e outras contas fixas uma única vez.' : 'Crie uma conta em Contas e cartões para cadastrar seus gastos fixos.'}>
               {sources.length > 0 && recurringForm(undefined, 'Cadastrar o primeiro')}
@@ -140,12 +144,14 @@ export function PlanningPage({ data, reload }: Props) {
           ) : (
             <ul className="rows">
               {/* already ordered by day; the paused ones sink to the end */}
-              {[...recurring].sort((x, y) => Number(!!x.paused_at) - Number(!!y.paused_at)).map((r) => (
+              {[...recurring].sort((x, y) => Number(!!x.paused_at) - Number(!!y.paused_at)).map((r) => {
+                const Icon = categoryIcon(r.category)
+                return (
                 <li key={r.id} className={r.paused_at ? 'fixed-row paused' : 'fixed-row'}>
-                  <span className="due-day"><small>dia</small> {r.day}</span>
+                  <span className="cat"><Icon size={20} aria-hidden="true" /></span>
                   <span className="what">
                     <strong>{r.name}</strong>
-                    <small>{stateText[monthState(data, r)]}{sources.find(([value]) => value === sourceOf(r))?.[1] ?? 'Origem arquivada'} · {r.category}</small>
+                    <small>dia {r.day} · {stateText[monthState(data, r)]}{sources.find(([value]) => value === sourceOf(r))?.[1] ?? 'Origem arquivada'} · {r.category}</small>
                     {monthState(data, r) === 'due' && <Confirm item={r} reload={reload} trigger="A confirmar" />}
                   </span>
                   <b>{formatCents(r.cents)}</b>
@@ -157,16 +163,22 @@ export function PlanningPage({ data, reload }: Props) {
                     <button type="button" className="item" onClick={() => void remove(`Excluir ${r.name}?`, 'Os lançamentos já feitos continuam como estão.', 'Gasto fixo excluído.', 'recurring', 'id', r.id)}>Excluir</button>
                   </Menu>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           )}
         </section>
 
         <section className="panel holdings plan-card">
-          <div className="holdings-head">
-            <h2>Metas</h2>
+          <CardHead Icon={TargetBoldDuotoneIcon} tone="blue" title="Metas" subtitle="O que você está juntando">
             {goals.length > 0 && goalForm()}
-          </div>
+          </CardHead>
+          {goals.length > 0 && (
+            <p className="figure tone-blue">
+              <b>{formatCents(goals.reduce((sum, g) => sum + g.saved_cents, 0))}</b>
+              <span>guardados</span>
+            </p>
+          )}
           {goals.length === 0 ? (
             <Empty Icon={TargetBoldDuotoneIcon} title="Um objetivo de cada vez" text="Crie sua primeira meta e acompanhe o progresso sem pressa.">
               {goalForm(undefined, 'Criar primeira meta')}
@@ -192,19 +204,26 @@ export function PlanningPage({ data, reload }: Props) {
         </section>
 
         <section className="panel holdings plan-card">
-          <div className="holdings-head">
-            <h2>Limites por mês</h2>
+          <CardHead Icon={WalletBoldDuotoneIcon} tone="yellow" title="Limites por mês" subtitle="Teto por categoria">
             {limits.length > 0 && limitModal()}
-          </div>
+          </CardHead>
+          {limits.length > 0 && (
+            <p className="figure tone-yellow">
+              <b>{formatCents(limits.reduce((sum, l) => sum + spent(l.category), 0))}</b>
+              <span>gastos de {formatCents(limits.reduce((sum, l) => sum + l.cents, 0))}</span>
+            </p>
+          )}
           {limits.length === 0 ? (
             <Empty Icon={WalletBoldDuotoneIcon} title="Gastos no seu ritmo" text="Escolha quanto quer gastar numa categoria e veja quanto ainda cabe no mês.">
               {limitModal('Definir primeiro limite')}
             </Empty>
           ) : (
             <ul className="rows">
-              {(allLimits ? limits : limits.slice(0, SHOWN)).map((l) => (
+              {(allLimits ? limits : limits.slice(0, SHOWN)).map((l) => {
+                const Icon = categoryIcon(l.category)
+                return (
                 <li key={l.category} className="bar-row">
-                  <strong>{l.category}</strong>
+                  <strong><Icon size={18} className="tone-yellow" aria-hidden="true" /> {l.category}</strong>
                   <Menu label={`Mais ações do limite de ${l.category}`}>
                     <button type="button" className="item" onClick={() => void remove(`Excluir o limite de ${l.category}?`, 'Os lançamentos continuam como estão.', 'Limite excluído.', 'category_limits', 'category', l.category)}>Excluir</button>
                   </Menu>
@@ -213,7 +232,8 @@ export function PlanningPage({ data, reload }: Props) {
                     {formatCents(spent(l.category))} de {formatCents(l.cents)} · <span className={limitTone(spent(l.category), l.cents)}>{limitPhrase(spent(l.category), l.cents)}</span>
                   </small>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           )}
           {limits.length > SHOWN && (
