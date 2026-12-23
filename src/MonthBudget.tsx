@@ -8,15 +8,10 @@ import { limitTone } from './voice'
 
 type Props = { data: Data; reload: () => Promise<unknown>; title: string }
 
-/** How much of this month's income is already taken by invoices and expenses. */
-export function MonthBudget({ data, reload, title }: Props) {
-  const { budget } = data
-  const date = today()
-  const { bills, expenses } = monthSpending(data, date.slice(0, 7))
-  const spent = bills + expenses
-  const fixed = committed(data, date)
+type FormProps = { budget?: number; reload: () => Promise<unknown>; trigger: string; className: string }
 
-  const form = (trigger: string, className: string) => (
+export function BudgetForm({ budget, reload, trigger, className }: FormProps) {
+  return (
     <Modal
       title="Quanto você recebe por mês?"
       trigger={trigger}
@@ -32,6 +27,15 @@ export function MonthBudget({ data, reload, title }: Props) {
       <MoneyField name="income" label="Valor por mês" min={1} value={budget} />
     </Modal>
   )
+}
+
+/** How much of this month's income is already taken by invoices and expenses. */
+export function MonthBudget({ data, reload, title }: Props) {
+  const { budget } = data
+  const date = today()
+  const { bills, expenses } = monthSpending(data, date.slice(0, 7))
+  const spent = bills + expenses
+  const fixed = committed(data, date)
 
   if (budget === undefined) {
     return (
@@ -39,7 +43,7 @@ export function MonthBudget({ data, reload, title }: Props) {
         <h2>{title}</h2>
         <p className="lead">Quanto você recebe por mês?</p>
         <p className="hint">Com esse valor, o Wallet mostra quanto ainda resta depois das faturas e despesas do mês.</p>
-        {form('Informar valor', 'button')}
+        <BudgetForm budget={budget} reload={reload} trigger="Informar valor" className="button" />
       </section>
     )
   }
@@ -52,7 +56,7 @@ export function MonthBudget({ data, reload, title }: Props) {
     <section className="panel month-budget" aria-label={title}>
       <div className="month-budget-head">
         <h2>{title}</h2>
-        {form('Alterar', 'link')}
+        <BudgetForm budget={budget} reload={reload} trigger="Alterar" className="link" />
       </div>
       <p className="lead">{formatCents(Math.abs(free))}</p>
       <p className={limitTone(spent + fixed, budget) ?? 'hint'}>

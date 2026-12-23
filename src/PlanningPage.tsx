@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { monthlyFixed } from './budget'
 import { CardHead } from './CardHead'
 import { categoryIcon } from './categoryIcons'
-import { categories, explain, type Data, type Goal, type Recurring } from './data'
+import { explain, type Data, type Goal, type Recurring } from './data'
 import { today } from './dates'
 import { lines } from './lines'
 import { formatCents } from './money'
@@ -59,7 +59,7 @@ export function PlanningPage({ data, reload }: Props) {
         { category: text(form, 'category'), cents: cents(form, 'limit') }, { onConflict: 'user_id,category' },
       ))}
     >
-      <Select name="category" label="Categoria" options={categories.filter((c) => c !== 'Salário').map((c) => [c, c])} />
+      <Select name="category" label="Categoria" options={data.categories.filter((c) => c !== 'Salário').map((c) => [c, c])} />
       <MoneyField name="limit" label="Limite mensal" min={1} />
     </Modal>
   )
@@ -96,7 +96,7 @@ export function PlanningPage({ data, reload }: Props) {
     >
       <NameField placeholder="Ex.: aluguel, streaming" value={item?.name} />
       <MoneyField name="amount" label="Valor por mês" min={1} value={item?.cents} />
-      <Select name="category" label="Categoria" value={item?.category} options={categories.filter((c) => c !== 'Salário').map((c) => [c, c])} />
+      <Select name="category" label="Categoria" value={item?.category} options={data.categories.filter((c) => c !== 'Salário').map((c) => [c, c])} />
       <DayField name="day" label="Dia do mês" value={item?.day} />
       <Select name="source" label="Sai de" value={item && sourceOf(item)} options={sources} />
     </Modal>

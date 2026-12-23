@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { call, callConfirming, categories, type Data } from './data'
+import { call, callConfirming, type Data } from './data'
 import { formatMonth, today } from './dates'
 import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
 
@@ -51,7 +51,7 @@ export function NewEntry({ data, reload, trigger }: Props & { trigger?: ReactNod
       <Select key={type} name="source" label={type === 'income' ? 'Conta' : 'Pago com'} options={sources} value={current} onChange={setSource} />
       <NameField label="Descrição" />
       <MoneyField name="amount" label={onCard ? 'Valor total da compra' : 'Valor'} min={1} />
-      <Select name="category" label="Categoria" options={categories.map((c) => [c, c])} value="Outros" />
+      <Select name="category" label="Categoria" options={data.categories.map((c) => [c, c])} value="Outros" />
       <DateField max={onCard ? today() : undefined} />
       {onCard && (
         <>

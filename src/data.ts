@@ -34,10 +34,12 @@ export type Data = {
   accountEntries: AccountEntry[]; purchases: Purchase[]; goals: Goal[]; limits: Limit[]; recurring: Recurring[]; recurringPosts: RecurringPost[]
   /** What the person receives per month, when informed. */
   budget?: number
+  categories: string[]
 }
 
 export const accountKinds = { checking: 'Conta corrente', savings: 'Poupança', cash: 'Dinheiro' } as const
-export const categories = ['Alimentação', 'Moradia', 'Transporte', 'Saúde', 'Lazer', 'Educação', 'Salário', 'Outros'] as const
+/** The two the database will not rename or delete. */
+export const lockedCategories = ['Salário', 'Outros']
 
 // The API returns at most 1000 rows per request, so read in pages.
 async function all<T>(table: string, order: string): Promise<T[]> {
@@ -81,6 +83,11 @@ const messages: Record<string, string> = {
   INVOICE_NOT_OPEN: 'Essa fatura ainda não começou.',
   INVOICE_NOT_CLOSED: 'Só é possível levar o saldo de uma fatura fechada.',
   PURCHASE_CLOSED: 'Essa compra já foi cancelada ou excluída.',
+  WRONG_PASSWORD: 'A senha atual não confere.',
+  same_password: 'Use uma senha diferente da atual.',
+  weak_password: 'Escolha uma senha mais forte.',
+  CATEGORY_EXISTS: 'Já existe uma categoria com esse nome.',
+  CATEGORY_LOCKED: 'Essa categoria é padrão e não pode ser alterada.',
   cards_check: 'Fechamento e vencimento precisam ser em dias diferentes.',
 }
 export const explain = (error: unknown) => {
@@ -97,7 +104,7 @@ async function load(): Promise<Data> {
   const cards = await all<Card>('cards', 'name')
   // creates the open invoice and moves leftover credit before reading
   await Promise.all(cards.filter((c) => !c.archived_at).map((c) => call('refresh_card', { p_card: c.id })))
-  const [accounts, invoices, cardEntries, accountEntries, purchases, goals, limits, budgets, recurring, recurringPosts] = await Promise.all([
+  const [accounts, invoices, cardEntries, accountEntries, purchases, goals, limits, budgets, recurring, recurringPosts, categoryRows] = await Promise.all([
     all<Account>('account_balances', 'name'),
     all<Invoice>('invoice_summary', 'closing_month'),
     all<CardEntry>('card_entries', 'id'),
@@ -108,8 +115,11 @@ async function load(): Promise<Data> {
     all<{ cents: number }>('budgets', 'user_id'),
     all<Recurring>('recurring', 'day'),
     all<RecurringPost>('recurring_posts', 'month'),
+    all<{ name: string }>('categories', 'name'),
   ])
-  return { accounts, cards, invoices, cardEntries, accountEntries, purchases, goals, limits, recurring, recurringPosts, budget: budgets[0]?.cents }
+  // "Outros" closes the list
+  const categories = categoryRows.map((c) => c.name).sort((a, b) => Number(a === 'Outros') - Number(b === 'Outros') || a.localeCompare(b, 'pt-BR'))
+  return { accounts, cards, invoices, cardEntries, accountEntries, purchases, goals, limits, recurring, recurringPosts, budget: budgets[0]?.cents, categories }
 }
 
 export function useData() {

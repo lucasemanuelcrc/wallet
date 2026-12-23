@@ -1,5 +1,5 @@
 import { UserCircleBoldDuotoneIcon } from '@solar-icons/react'
-import type { Session } from '@supabase/supabase-js'
+import type { Session, User } from '@supabase/supabase-js'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { AccountsPage } from './AccountsPage'
 import { AuthPage } from './AuthPage'
@@ -9,6 +9,7 @@ import { InvoicePage } from './InvoicePage'
 import { NewPasswordPage } from './NewPasswordPage'
 import { pages } from './pages'
 import { PlanningPage } from './PlanningPage'
+import { SettingsPage } from './SettingsPage'
 import { StatementPage } from './StatementPage'
 import { supabase } from './supabase'
 import { Menu } from './ui'
@@ -38,18 +39,20 @@ export default function App() {
   if (session === undefined) return null
   if (session && recovering) return <NewPasswordPage onDone={() => { setRecovering(false); window.location.hash = '' }} />
   // the key drops every loaded value when the user changes
-  return session ? <Wallet key={session.user.id} /> : <AuthPage expired={arrived.includes('error_code=otp_expired')} />
+  return session ? <Wallet key={session.user.id} user={session.user} /> : <AuthPage expired={arrived.includes('error_code=otp_expired')} />
 }
 
 function AccountMenu() {
   return (
     <Menu label="Sua conta" className="account" trigger={<UserCircleBoldDuotoneIcon size={24} aria-hidden="true" />}>
-      <button type="button" className="item" onClick={() => void supabase.auth.signOut()}>Sair</button>
+      <a className="item" href="#/configuracoes" onClick={(e) => e.currentTarget.dispatchEvent(new Event('close'))}>Configurações</a>
+      <button type="button" className="item" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sair</button>
     </Menu>
   )
 }
 
-function Wallet() {
+function Wallet({ user }: { user: User }) {
+  const name = String(user.user_metadata.name ?? '')
   const { data, error, reload } = useData()
   const path = useSyncExternalStore(subscribe, currentPath)
   const [root, id] = path.split('/')
@@ -63,7 +66,7 @@ function Wallet() {
           Wallet
         </a>
         {pages.map(({ path, label, Icon }) => (
-          <a key={path} href={`#/${path}`} aria-current={page.path === path ? 'page' : undefined}>
+          <a key={path} href={`#/${path}`} aria-current={page.path === path && root !== 'configuracoes' ? 'page' : undefined}>
             <Icon size={24} aria-hidden="true" />
             <span>{label}</span>
           </a>
@@ -96,6 +99,8 @@ function Wallet() {
             )
           ) : root === 'fatura' ? (
             <InvoicePage key={id} cardId={id} data={data} reload={reload} />
+          ) : root === 'configuracoes' ? (
+            <SettingsPage data={data} reload={reload} name={name} email={user.email ?? ''} />
           ) : page.path === 'extrato' ? (
             <StatementPage data={data} reload={reload} />
           ) : page.path === 'contas' ? (
@@ -103,7 +108,7 @@ function Wallet() {
           ) : page.path === 'planejamento' ? (
             <PlanningPage data={data} reload={reload} />
           ) : (
-            <Home data={data} reload={reload} />
+            <Home data={data} reload={reload} name={name} />
           )}
         </div>
       </main>

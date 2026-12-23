@@ -388,3 +388,27 @@ test('a fixed cost is recorded once a month and comes back if the entry is remov
   await signIn()
   await assert.rejects(confirm(fromAccount, randomUUID()), /RECURRING_NOT_FOUND/)
 })
+
+test('renaming a category follows it everywhere; deleting moves what used it to Outros', async () => {
+  await today('2026-12-22')
+  const { account, card } = await setup()
+  await call('add_account_entry', randomUUID(), account, -500, '2026-12-01', 'Cinema', 'Lazer')
+  await buy(card, '2026-12-01', 1000, 1, true)
+  await db.query(`insert into public.category_limits (category, cents) values ('Lazer', 5000)`)
+  await db.query(`insert into public.recurring (id, name, cents, category, day, account_id) values ($1, 'Jogo', 100, 'Lazer', 5, $2)`, [randomUUID(), account])
+  const used = async () => (await rows(`
+    select category from public.account_entries where category is not null
+    union all select category from public.purchases union all select category from public.recurring
+    union all select category from public.category_limits`)).map((r) => r.category)
+
+  await call('save_category', 'Lazer', 'Diversão')
+  assert.deepEqual(await used(), ['Diversão', 'Diversão', 'Diversão', 'Diversão'])
+  await assert.rejects(call('save_category', null, 'mercado'), /CATEGORY_EXISTS/)
+  await assert.rejects(call('save_category', 'Outros', 'Resto'), /CATEGORY_LOCKED/)
+  await call('save_category', null, ' Presentes ')
+  await call('save_category', 'Diversão', null)
+  assert.deepEqual(await used(), ['Outros', 'Outros', 'Outros'])
+  const names = (await rows('select name from public.categories')).map((r) => r.name)
+  assert.ok(names.includes('Presentes') && names.includes('Assinaturas') && !names.includes('Diversão'))
+  await assert.rejects(db.query('delete from public.categories'), /permission denied/)
+})

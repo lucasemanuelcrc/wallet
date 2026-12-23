@@ -97,7 +97,7 @@ h2 { font-size: 1rem; font-weight: 500; color: var(--muted); }
 .account, .more { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; color: var(--muted); }
 .account:hover, .more:hover { color: var(--text); background: rgb(255 255 255 / 0.08); }
 .menu { position: fixed; inset: auto; margin: 0; min-width: 12rem; padding: 0.35rem; color: var(--text); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 20px 40px -16px rgb(0 0 0 / 0.85); }
-.menu > .item { display: block; width: 100%; padding: 0.65rem 0.85rem; border-radius: 10px; text-align: left; }
+.menu > .item { display: block; color: inherit; text-decoration: none; width: 100%; padding: 0.65rem 0.85rem; border-radius: 10px; text-align: left; }
 .menu > .item:hover { background: rgb(255 255 255 / 0.08); }
 
 main { width: min(100%, 72rem); margin-inline: auto; padding: 7rem clamp(1rem, 4vw, 3rem) 2.5rem; }
@@ -472,3 +472,26 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 }
 .side-title { display: flex; align-items: center; gap: 0.5rem; }
 .side-title svg { color: var(--tone); flex: none; }
+.settings { display: grid; gap: 1rem; max-width: 40rem; margin-inline: auto; }
+.profile { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1.5rem; }
+.profile > div { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+.profile h2 { color: var(--text); font-family: 'Young Serif', serif; font-weight: 400; font-size: 1.4rem; line-height: 1.25; }
+.profile p { color: var(--muted); font-size: 0.9rem; }
+.profile .button { margin: 0; }
+.avatar { display: grid; place-items: center; flex: none; width: 4rem; height: 4rem; border-radius: 50%; background: rgb(91 140 255 / 0.25); font-family: 'Young Serif', serif; font-size: 1.6rem; }
+.section { padding: 1.25rem 1.5rem; }
+.section summary { list-style: none; cursor: pointer; border-radius: 14px; }
+.section summary::-webkit-details-marker { display: none; }
+.section .card-head { flex-wrap: nowrap; }
+.section .card-head > div { flex: 1 1 0; }
+.chevron { flex: none; color: var(--muted); transition: rotate 0.2s; }
+.section[open] .chevron { rotate: 180deg; }
+.section[open] summary { margin-bottom: 1rem; }
+.section > .button { margin-top: 0.75rem; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--line); padding: 0.85rem 0; }
+.setting small { display: block; color: var(--muted); font-size: 0.9rem; }
+.leave { justify-self: center; }
+.category-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; }
+.category-row small { padding-right: 0.25rem; }
+/* on Configurações no tab is current, so there is nothing to mark */
+.nav:not(:has([aria-current]))::before { display: none; }

@@ -1,4 +1,4 @@
-import { call, categories, type AccountEntry, type Data } from './data'
+import { call, type AccountEntry, type Data } from './data'
 import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
 
 type Props = { entry: AccountEntry; data: Data; reload: () => Promise<unknown> }
@@ -43,7 +43,7 @@ export function EditEntry({ entry, data, reload }: Props) {
       )}
       <NameField label="Descrição" value={entry.description} />
       <MoneyField name="amount" label="Valor" min={1} value={Math.abs(entry.cents)} />
-      {!transfer && <Select name="category" label="Categoria" options={categories.map((c) => [c, c])} value={entry.category ?? 'Outros'} />}
+      {!transfer && <Select name="category" label="Categoria" options={data.categories.map((c) => [c, c])} value={entry.category ?? 'Outros'} />}
       <DateField value={entry.occurred_on} />
     </Modal>
   )

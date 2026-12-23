@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { call, callConfirming, categories, explain, type Data, type Invoice } from './data'
+import { call, callConfirming, explain, type Data, type Invoice } from './data'
 import { formatDay, formatMonth, today } from './dates'
 import { History } from './History'
 import { formatCents } from './money'
@@ -97,7 +97,7 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
                     }}
                   >
                     <NameField label="Descrição" value={purchase.description} />
-                    <Select name="category" label="Categoria" options={categories.map((c) => [c, c])} value={purchase.category ?? 'Outros'} />
+                    <Select name="category" label="Categoria" options={data.categories.map((c) => [c, c])} value={purchase.category ?? 'Outros'} />
                     {amountsLocked ? (
                       <p className="hint">Há parcela paga ou estorno, então valor, data, parcelas e cartão não mudam.</p>
                     ) : (

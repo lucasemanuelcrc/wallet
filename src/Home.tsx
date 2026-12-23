@@ -10,7 +10,7 @@ import { greeting } from './voice'
 
 const todayName = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 
-export function Home({ data, reload }: { data: Data; reload: () => Promise<unknown> }) {
+export function Home({ data, reload, name }: { data: Data; reload: () => Promise<unknown>; name: string }) {
   const total = data.accounts.reduce((sum, a) => sum + a.balance_cents, 0)
   const late = data.invoices.some((i) => i.status === 'overdue')
   const empty = data.accounts.length === 0
@@ -19,7 +19,7 @@ export function Home({ data, reload }: { data: Data; reload: () => Promise<unkno
     <>
       <header>
         <p className="date">{todayName.format(new Date())}</p>
-        <h1>{greeting(new Date().getHours())}</h1>
+        <h1>{greeting(new Date().getHours())}{name && `, ${name}`}</h1>
         <p className="welcome">Aqui está como seu dinheiro está hoje.</p>
       </header>
 
