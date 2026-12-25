@@ -1,35 +1,70 @@
-# React + TypeScript + Vite
+# Wallet
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Organização financeira pessoal: contas, cartões, faturas e planejamento em um só lugar.
 
-Currently, two official plugins are available:
+**[Abrir o Wallet](https://wallet-phi-ivory.vercel.app)**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## O que faz
 
-## React Compiler
+- **Início:** saldo geral, últimos lançamentos, gastos por categoria, metas e cobranças chegando.
+- **Extrato:** receitas e despesas, com edição e histórico das alterações.
+- **Contas e cartões:** saldos, faturas e compras parceladas.
+- **Planejamento:** orçamento do mês, limites por categoria, metas, custos fixos e assinaturas mensais ou anuais.
+- **Conta:** categorias próprias, foto de perfil, troca e recuperação de senha.
+- Pode ser instalado no celular como aplicativo.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tecnologias
 
-## Expanding the Oxlint configuration
+React 19, TypeScript, Vite e [Supabase](https://supabase.com) (autenticação, Postgres e armazenamento), publicado na Vercel.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Segurança
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+- Cada pessoa só acessa os próprios dados, com Row Level Security no banco.
+- Limite de registros por usuário, aplicado no banco.
+- Cabeçalhos de segurança, incluindo Content Security Policy.
+- Captcha opcional (Cloudflare Turnstile) nas telas de acesso.
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Valores em dinheiro são guardados em centavos inteiros, e o dia segue o fuso de São Paulo.
+
+## Como rodar
+
+É preciso ter o Node.js 22.18 ou mais novo e um projeto no Supabase.
+
+1. Instale as dependências:
+
+   ```bash
+   git clone https://github.com/lucasemanuelcrc/wallet.git
+   cd wallet
+   npm install
+   ```
+
+2. No editor SQL do Supabase, execute os arquivos de [`supabase/migrations`](supabase/migrations) na ordem dos nomes.
+
+3. Copie `.env.example` para `.env.local` e preencha:
+
+   | Variável | Valor |
+   |---|---|
+   | `VITE_SUPABASE_URL` | URL do projeto |
+   | `VITE_SUPABASE_KEY` | chave *publishable* (nunca a secreta) |
+   | `VITE_TURNSTILE_SITE_KEY` | opcional, chave pública do Turnstile |
+
+4. Inicie:
+
+   ```bash
+   npm run dev
+   ```
+
+O modelo do e-mail de recuperação de senha está em [`supabase/templates`](supabase/templates).
+
+## Comandos
+
+| Comando | Para quê |
+|---|---|
+| `npm run dev` | servidor de desenvolvimento |
+| `npm test` | testes, incluindo os do banco |
+| `npm run lint` | análise do código |
+| `npm run build` | checagem de tipos e versão de produção |
+| `npm run preview` | testa a versão de produção com os cabeçalhos da Vercel |
 
 ## Créditos
 
