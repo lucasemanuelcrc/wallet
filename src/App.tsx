@@ -13,7 +13,7 @@ import { PlanningPage } from './PlanningPage'
 import { SettingsPage } from './SettingsPage'
 import { StatementPage } from './StatementPage'
 import { supabase } from './supabase'
-import { Menu } from './ui'
+import { Logo, Menu } from './ui'
 
 // what a screen keeps after "?" is its own, and must not remount it
 const currentPath = () => window.location.hash.replace(/^#\/?/, '').split('?')[0]
@@ -88,8 +88,7 @@ function Wallet({ user }: { user: User }) {
       <button type="button" className="skip" onClick={() => document.querySelector('main')?.focus()}>Pular para o conteúdo</button>
       <nav className={`nav ${page.tone}`} aria-label="Principal">
         <a className="brand" href="#/" translate="no">
-          <img src="/favicon.svg" width="40" height="40" alt="" />
-          Wallet
+          <Logo />
         </a>
         {pages.map(({ path, label, Icon }) => (
           <a key={path} href={`#/${path}`} aria-current={page.path === path && root !== 'configuracoes' ? 'page' : undefined}>
@@ -103,8 +102,7 @@ function Wallet({ user }: { user: User }) {
       <main tabIndex={-1}>
         <div className="topbar">
           <a className="brand" href="#/" translate="no">
-            <img src="/favicon.svg" width="40" height="40" alt="" />
-            Wallet
+            <Logo />
           </a>
           <AccountMenu photo={photo} />
         </div>

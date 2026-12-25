@@ -3,6 +3,7 @@ import { explain } from './data'
 import { toast } from './feedback'
 import { PasswordField } from './PasswordField'
 import { supabase } from './supabase'
+import { Logo } from './ui'
 
 const messages: Record<string, string> = {
   same_password: 'Use uma senha diferente da atual.',
@@ -30,8 +31,7 @@ export function NewPasswordPage({ onDone }: { onDone: () => void }) {
   return (
     <main className="auth single">
       <p className="brand">
-        <img src="/favicon.svg" width="40" height="40" alt="" />
-        Wallet
+        <Logo />
       </p>
       <form className="panel" onSubmit={submit}>
         <h1>Nova senha</h1>

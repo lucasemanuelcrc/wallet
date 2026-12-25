@@ -178,3 +178,13 @@ export function Empty({ Icon, title, text, children }: { Icon: typeof CardBoldDu
     </div>
   )
 }
+
+/** The mark and the name, as every header shows them. */
+export function Logo() {
+  return (
+    <>
+      <img src="/favicon.svg" width="40" height="40" alt="" />
+      <span>Wallet<b>.</b></span>
+    </>
+  )
+}

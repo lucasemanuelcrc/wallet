@@ -4,6 +4,7 @@ import { CardArt } from './CardArt'
 import { explain } from './data'
 import { PasswordField } from './PasswordField'
 import { captchaToken, supabase } from './supabase'
+import { Logo } from './ui'
 
 const messages: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha não conferem. Dê uma olhada e tente de novo.',
@@ -64,8 +65,7 @@ export function AuthPage({ expired }: { expired?: boolean }) {
   return (
     <main className="auth">
       <p className="brand" translate="no">
-        <img src="/favicon.svg" width="40" height="40" alt="" />
-        Wallet
+        <Logo />
       </p>
       <form className="panel" onSubmit={submit}>
         <h1>{title}</h1>

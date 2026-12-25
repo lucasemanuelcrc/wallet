@@ -91,6 +91,7 @@ h2 { font-size: 1rem; font-weight: 500; color: var(--muted); }
 
 /* logo + name */
 .brand { display: flex; align-items: center; gap: 0.6rem; font: 1.3rem "Young Serif", serif; }
+.brand b { color: var(--yellow); font-weight: inherit; }
 .nav .brand { gap: 0.5rem; margin-right: 0.5rem; padding: 0 1rem 0 0.6rem; border: 0; border-right: 1px solid var(--line); border-radius: 0; color: var(--text); }
 .nav .brand img { width: 2rem; height: 2rem; }
 .topbar { display: none; }
