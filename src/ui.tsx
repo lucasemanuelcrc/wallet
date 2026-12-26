@@ -188,3 +188,17 @@ export function Logo() {
     </>
   )
 }
+
+/** The parent brand, written as in the portfolio. */
+export function Prumo() {
+  return <span className="prumo" translate="no">Prumo</span>
+}
+
+export function Signature() {
+  return <p className="signature">Um produto <Prumo /></p>
+}
+
+/** The other system of the ecosystem. Another address, so it asks to sign in there. */
+export function StashLink({ className, onClick }: { className: string; onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
+  return <a className={className} href="https://app-one-lake-83.vercel.app" target="_blank" rel="noreferrer" onClick={onClick}>Abrir o Stash</a>
+}

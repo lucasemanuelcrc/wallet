@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@fontsource/fraunces": "^6.0.0",
     "@fontsource/young-serif": "^5.3.1",
     "@solar-icons/react": "^2.8.0",
     "@supabase/supabase-js": "^2.121.0",

@@ -1,7 +1,7 @@
 import type { TargetBoldDuotoneIcon } from '@solar-icons/react'
 import type { ReactNode } from 'react'
 
-type Props = { Icon: typeof TargetBoldDuotoneIcon; tone: 'cyan' | 'blue' | 'yellow'; title: string; subtitle: string; children?: ReactNode }
+type Props = { Icon: typeof TargetBoldDuotoneIcon; tone: 'cyan' | 'blue' | 'yellow'; title: ReactNode; subtitle: string; children?: ReactNode }
 
 /** A card's icon, name and action, so each one is told apart at a glance. */
 export function CardHead({ Icon, tone, title, subtitle, children }: Props) {

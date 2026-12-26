@@ -1,4 +1,4 @@
-import { AltArrowDownBoldIcon, ShieldKeyholeBoldDuotoneIcon, TagBoldDuotoneIcon, TuningSquare2BoldDuotoneIcon } from '@solar-icons/react'
+import { AltArrowDownBoldIcon, InfoCircleBoldDuotoneIcon, ShieldKeyholeBoldDuotoneIcon, TagBoldDuotoneIcon, TuningSquare2BoldDuotoneIcon } from '@solar-icons/react'
 import { useRef, useState, type ReactNode } from 'react'
 import { removePhoto, savePhoto } from './avatar'
 import { Captcha } from './Captcha'
@@ -10,11 +10,11 @@ import { BudgetForm } from './MonthBudget'
 import { formatCents } from './money'
 import { PasswordField } from './PasswordField'
 import { captchaToken, supabase } from './supabase'
-import { Menu, Modal, NameField, text } from './ui'
+import { Menu, Modal, NameField, Prumo, Signature, StashLink, text } from './ui'
 
 type Props = { data: Data; reload: () => Promise<unknown>; userId: string; name: string; email: string; photo: string }
 
-type SectionProps = { Icon: typeof TagBoldDuotoneIcon; tone: 'cyan' | 'blue' | 'yellow'; title: string; subtitle: string; children: ReactNode }
+type SectionProps = { Icon: typeof TagBoldDuotoneIcon; tone: 'cyan' | 'blue' | 'yellow'; title: ReactNode; subtitle: string; children: ReactNode }
 
 /** Closed until tapped, so the screen stays short. */
 function Section({ children, ...head }: SectionProps) {
@@ -160,7 +160,7 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
 
         <Section Icon={ShieldKeyholeBoldDuotoneIcon} tone="blue" title="Segurança" subtitle="Senha e aparelhos conectados">
           <div className="setting">
-            <span>Senha</span>
+            <span>Senha<small>Sua senha também vale no Stash.</small></span>
             <Modal title="Alterar senha" trigger="Alterar" className="link" submit="Alterar senha" done="Senha alterada." onSave={(form) => changePassword(form, email).finally(() => setAttempt((n) => n + 1))}>
               <label>
                 Senha atual
@@ -176,7 +176,18 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
           </div>
         </Section>
 
+        <Section Icon={InfoCircleBoldDuotoneIcon} tone="cyan" title={<>Sobre a <Prumo /></>} subtitle="Um ecossistema para o dia a dia.">
+          <div className="about">
+            <p>Prumo é o que mantém as coisas alinhadas, no lugar certo.</p>
+            <p><strong>Wallet:</strong> suas finanças.</p>
+            <p><strong>Stash:</strong> sua segunda mente, para guardar o que passa pela cabeça.</p>
+            <p>A mesma conta vale nos dois. O Stash mostra dados do Wallet, sem mudar nada neles.</p>
+            <StashLink className="link" />
+          </div>
+        </Section>
+
         <button type="button" className="button secondary leave" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sair</button>
+        <Signature />
       </div>
     </>
   )

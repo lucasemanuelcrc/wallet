@@ -13,7 +13,7 @@ import { PlanningPage } from './PlanningPage'
 import { SettingsPage } from './SettingsPage'
 import { StatementPage } from './StatementPage'
 import { supabase } from './supabase'
-import { Logo, Menu } from './ui'
+import { Logo, Menu, StashLink } from './ui'
 
 // what a screen keeps after "?" is its own, and must not remount it
 const currentPath = () => window.location.hash.replace(/^#\/?/, '').split('?')[0]
@@ -69,6 +69,7 @@ function AccountMenu({ photo }: { photo: string }) {
   return (
     <Menu label="Sua conta" className="account" trigger={photo ? <img src={photo} alt="" width="256" height="256" /> : <UserCircleBoldDuotoneIcon size={24} aria-hidden="true" />}>
       <a className="item" href="#/configuracoes" onClick={(e) => e.currentTarget.dispatchEvent(new Event('close'))}>Configurações</a>
+      <StashLink className="item" onClick={(e) => e.currentTarget.dispatchEvent(new Event('close'))} />
       <button type="button" className="item" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sair</button>
     </Menu>
   )

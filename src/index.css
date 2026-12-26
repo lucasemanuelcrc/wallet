@@ -293,7 +293,9 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .day li .link { color: var(--muted); }
 .auth { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'brand' 'form' 'pitch'; gap: 1.5rem; max-width: 26rem; padding-top: 3rem; }
 .auth .brand { grid-area: brand; }
-.auth form { grid-area: form; align-self: center; }
+.auth-form, .auth > form { grid-area: form; align-self: center; }
+.auth-form { display: grid; gap: 1rem; }
+.shared { text-align: center; }
 .pitch { grid-area: pitch; display: grid; gap: 0.75rem; margin-top: 1rem; }
 .pitch h2 { color: var(--text); font-family: 'Young Serif', serif; font-size: clamp(1.8rem, 3.4vw, 2.75rem); font-weight: 400; line-height: 1.15; }
 .pitch > p { color: var(--muted); }
@@ -502,6 +504,9 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--line); padding: 0.85rem 0; }
 .setting small { display: block; color: var(--muted); font-size: 0.9rem; }
 .leave { justify-self: center; }
+.about { display: grid; gap: 0.75rem; justify-items: start; }
+.signature { color: var(--muted); font-size: 0.9rem; text-align: center; }
+.prumo { font-family: Fraunces, serif; font-style: italic; font-weight: 300; font-size: 1.2em; }
 .category-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; }
 .category-row small { padding-right: 0.25rem; }
 /* on Configurações no tab is current, so there is nothing to mark */
