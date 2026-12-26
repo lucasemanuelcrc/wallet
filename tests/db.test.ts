@@ -214,6 +214,30 @@ test('deleting keeps the old version, and a paid invoice refuses it', async () =
   await assert.rejects(call('delete_purchase', paid), /PAID_INVOICE_USE_REFUND/)
 })
 
+test('deleting a refunded purchase takes back the credit it had moved forward, and only that', async () => {
+  await today('2026-03-20')
+  const { card } = await setup()
+  const amounts = async () => (await invoices(card)).map((i) => [i.month, i.total])
+  const wrong = await buy(card, '2026-03-10', 30000, 3, true)
+  await call('refund_purchase', randomUUID(), wrong, 30000, '2026-03-11', true)
+  await call('delete_purchase', wrong, true)
+  assert.deepEqual(await amounts(), [['2026-03', 0], ['2026-04', 0], ['2026-05', 0]])
+
+  // two credits on the same invoice: the one of the purchase that stays keeps moving forward
+  const kept = await buy(card, '2026-03-10', 30000, 3, true)
+  await call('refund_purchase', randomUUID(), kept, 30000, '2026-03-11', true)
+  const gone = await buy(card, '2026-03-10', 600, 3, true)
+  await call('refund_purchase', randomUUID(), gone, 600, '2026-03-11', true)
+  await call('delete_purchase', gone, true)
+  assert.deepEqual(await amounts(), [['2026-03', 0], ['2026-04', -10000], ['2026-05', 10000]])
+
+  // the credit had already travelled through two closed invoices
+  await today('2026-05-20')
+  await call('refresh_card', card)
+  await call('delete_purchase', kept, true)
+  for (const i of await invoices(card)) assert.equal(i.total, 0, i.month)
+})
+
 test('a transfer moves money without being income or spending', async () => {
   await today('2026-12-02')
   const { account } = await setup()
