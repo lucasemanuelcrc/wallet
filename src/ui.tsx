@@ -191,7 +191,16 @@ export function Logo() {
 
 /** The parent brand, written as in the portfolio. */
 export function Prumo() {
-  return <span className="prumo" translate="no">Prumo</span>
+  return (
+    <span className="prumo" translate="no">
+      <svg viewBox="0 0 40 100" aria-hidden="true">
+        <path fill="#10c97f" d="M17.5 3a2.5 2.5 0 0 1 5 0v46h-5z" />
+        <rect x="11" y="47" width="18" height="8" rx="2" />
+        <path d="M6 58h28l4 8-18 33L2 66z" />
+      </svg>
+      prumo
+    </span>
+  )
 }
 
 export function Signature() {

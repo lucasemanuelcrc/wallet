@@ -506,7 +506,8 @@ dialog.wide { max-height: min(85dvh, 40rem); overflow-y: auto; }
 .leave { justify-self: center; }
 .about { display: grid; gap: 0.75rem; justify-items: start; }
 .signature { color: var(--muted); font-size: 0.9rem; text-align: center; }
-.prumo { font-family: Fraunces, serif; font-style: italic; font-weight: 300; font-size: 1.2em; }
+.prumo { color: #fff; font-family: Sora, sans-serif; font-weight: 600; font-style: normal; letter-spacing: -0.05em; white-space: nowrap; }
+.prumo svg { width: 0.448em; height: 1.12em; margin-right: 0.2em; fill: currentColor; }
 .category-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; }
 .category-row small { padding-right: 0.25rem; }
 /* on Configurações no tab is current, so there is nothing to mark */
