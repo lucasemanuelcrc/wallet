@@ -131,6 +131,9 @@ button.chip.warn:hover { background: #fbe7b5; }
 .menu { position: fixed; inset: auto; margin: 0; min-width: 12rem; padding: 0.35rem; color: var(--ink); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 20px 40px -18px rgb(11 20 16 / 0.35); }
 .menu > .item { display: block; width: 100%; padding: 0.65rem 0.85rem; border-radius: 10px; text-align: left; font-weight: 400; }
 .menu > .item:hover { background: var(--gray-soft); }
+/* a janela mora dentro do menu: enquanto ela está aberta, só o menu some */
+.menu:has(dialog[open]) { visibility: hidden; }
+.menu dialog[open] { visibility: visible; }
 
 .month, .segments { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.3rem; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); }
 .month span { min-width: 10rem; text-align: center; font-weight: 600; }
