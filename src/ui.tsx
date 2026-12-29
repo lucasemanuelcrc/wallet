@@ -297,8 +297,3 @@ export function Prumo() {
 export function Signature() {
   return <p className="signature">Um produto <Prumo /></p>
 }
-
-/** The other system of the ecosystem. Another address, so it asks to sign in there. */
-export function StashLink({ className }: { className: string }) {
-  return <a className={className} href="https://app-one-lake-83.vercel.app" target="_blank" rel="noreferrer">Abrir o Stash</a>
-}

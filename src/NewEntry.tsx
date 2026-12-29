@@ -27,7 +27,8 @@ export function NewEntry({ data, reload, trigger, className, label }: Props) {
         if (kind !== 'card') return type === 'income' ? 'Receita registrada.' : 'Despesa registrada.'
         const date = text(form, 'date')
         const invoice = data.invoices.find((i) => i.card_id === sourceId && i.starts_on <= date && date < i.closes_on)
-        return invoice && Number(form.get('from')) === 1
+        // a closed invoice that is already paid sends the purchase to the current one, so it is not named
+        return invoice && invoice.closes_on > today() && Number(form.get('from')) === 1
           ? `Compra lançada na fatura de ${formatMonth(invoice.effective_due_on)}.`
           : 'Compra lançada no cartão.'
       }}

@@ -26,8 +26,9 @@ export function AccountsPage({ data, reload }: Props) {
     await call(fn, args)
     await reload()
   }
-  const archive = async (fn: string, args: Record<string, unknown>, name: string) => {
-    if (!(await ask(`Arquivar ${name}?`, 'Sai das listas, e o histórico é mantido.', 'Arquivar'))) return
+  const archive = async (fn: string, args: Record<string, unknown>, name: string, balance = 0) => {
+    const left = balance ? ` O saldo de ${formatCents(balance)} deixa de entrar no total.` : ''
+    if (!(await ask(`Arquivar ${name}?`, `Sai das listas, e o histórico é mantido.${left}`, 'Arquivar'))) return
     setError('')
     try {
       await save(fn, args)
@@ -93,10 +94,13 @@ export function AccountsPage({ data, reload }: Props) {
       submit="Transferir"
       done="Transferência registrada."
       className="button secondary"
-      onSave={(form, id) => save('transfer', {
-        p_id: id, p_from: text(form, 'from'), p_to: text(form, 'to'), p_cents: cents(form, 'amount'),
-        p_date: text(form, 'date'), p_description: 'Transferência',
-      })}
+      onSave={async (form, id) => {
+        if (text(form, 'from') === text(form, 'to')) throw new Error('SAME_ACCOUNT')
+        await save('transfer', {
+          p_id: id, p_from: text(form, 'from'), p_to: text(form, 'to'), p_cents: cents(form, 'amount'),
+          p_date: text(form, 'date'), p_description: 'Transferência',
+        })
+      }}
     >
       <MoneyField name="amount" label="Valor" min={1} big />
       <Select name="from" label="De" options={options} />
@@ -165,7 +169,7 @@ export function AccountsPage({ data, reload }: Props) {
                     <div className="plastic-actions">
                       <span>{linked ? `Cartão ligado: ${linked}` : 'Sem cartão ligado'}</span>
                       <Menu label={`Mais ações de ${a.name}`}>
-                        <button type="button" className="item" onClick={() => void archive('archive_account', { p_account: a.id }, a.name)}>Arquivar</button>
+                        <button type="button" className="item" onClick={() => void archive('archive_account', { p_account: a.id }, a.name, a.balance_cents)}>Arquivar</button>
                       </Menu>
                     </div>
                   </li>

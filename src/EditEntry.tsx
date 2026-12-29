@@ -19,6 +19,7 @@ export function EditEntry({ entry, data, reload }: Props) {
         const amount = cents(form, 'amount')
         const common = { p_id: entry.id, p_date: text(form, 'date'), p_description: text(form, 'name') }
         if (transfer) {
+          if (text(form, 'from') === text(form, 'to')) throw new Error('SAME_ACCOUNT')
           await call('update_transfer', { ...common, p_from: text(form, 'from'), p_to: text(form, 'to'), p_cents: amount })
         } else {
           await call('update_account_entry', {

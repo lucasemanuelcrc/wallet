@@ -529,3 +529,44 @@ test('each person has a ceiling of rows, counted apart, and the history drops it
   await assert.rejects(db.query('select * from private.row_counts'), /permission denied/)
   await assert.rejects(call('add_card_charge', randomUUID(), (await setup()).card, '2026-12-20', 'x'.repeat(101), 1, 'fee', true), /check/)
 })
+
+test('a mistyped payment can be undone until a later invoice is paid', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  await buy(card, '2026-12-01', 10000)
+  await today('2026-12-16')
+  const amounts = async () => (await invoices(card)).map((i) => [i.total, i.remaining])
+  const first = (await invoices(card))[0].id
+  const typo = randomUUID()
+  await call('pay_invoice', typo, first, account, 100000, '2026-12-16')
+  await call('delete_account_entry', typo)
+  assert.deepEqual(await amounts(), [[10000, 10000], [0, 0]])
+  assert.equal(await balance(account), 500000)
+
+  const again = randomUUID()
+  await call('pay_invoice', again, first, account, 12000, '2026-12-16')
+  await buy(card, '2026-12-16', 5000)
+  const next = (await invoices(card))[1].id
+  await call('pay_invoice', randomUUID(), next, account, 3000, '2026-12-16')
+  await assert.rejects(call('delete_account_entry', again), /PAYMENT_HAS_CARRIED_CREDIT/)
+})
+
+test('archiving is refused while a fixed cost uses it, and keeps the payments of an archived card', async () => {
+  await today('2026-12-02')
+  const { card, account } = await setup()
+  const fixed = randomUUID()
+  const add = (column: string, value: string) =>
+    db.query(`insert into public.recurring (id, name, cents, category, day, ${column}) values ($1, 'Fixo', 700, 'Lazer', 1, $2)`, [fixed, value])
+  await add('card_id', card)
+  await assert.rejects(call('archive_card', card), /HAS_FIXED_COSTS/)
+  await db.query('delete from public.recurring where id = $1', [fixed])
+
+  await buy(card, '2026-12-01', 500)
+  const paid = randomUUID()
+  await call('pay_invoice', paid, (await invoices(card))[0].id, account, 500, '2026-12-02')
+  await call('archive_card', card)
+  await assert.rejects(call('delete_account_entry', paid), /CARD_ARCHIVED/)
+
+  await add('account_id', account)
+  await assert.rejects(call('archive_account', account), /HAS_FIXED_COSTS/)
+})

@@ -4,12 +4,12 @@ Organização financeira pessoal: contas, cartões, faturas e planejamento em um
 
 **[Abrir o Wallet](https://wallet-phi-ivory.vercel.app)**
 
-O Wallet é um produto Prumo, um ecossistema para o dia a dia. A mesma conta vale no [Stash](https://github.com/lucasemanuelcrc/stash).
+O Wallet é um produto Prumo.
 
 ## O que faz
 
-- **Início:** saldo geral, últimos lançamentos, gastos por categoria, metas e cobranças chegando.
-- **Extrato:** receitas e despesas, com edição e histórico das alterações.
+- **Início:** saldo das contas, quanto ainda dá para gastar no mês, o que precisa de confirmação, últimos lançamentos e metas.
+- **Extrato:** receitas e despesas, gastos por categoria, com edição e histórico das alterações.
 - **Contas e cartões:** saldos, faturas e compras parceladas.
 - **Planejamento:** orçamento do mês, limites por categoria, metas, custos fixos e assinaturas mensais ou anuais.
 - **Conta:** categorias próprias, foto de perfil, troca e recuperação de senha.

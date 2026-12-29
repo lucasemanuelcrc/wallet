@@ -82,7 +82,6 @@ export function AuthPage({ expired }: { expired?: boolean }) {
         <button type="submit" className="button" disabled={busy}>
           {busy ? working : action}
         </button>
-        {!forgot && <p className="hint shared">{signingUp ? 'Uma conta só, para o Wallet e o Stash.' : 'A mesma conta vale no Stash.'}</p>}
         {mode === 'in' && <button type="button" className="link" onClick={() => change('forgot')}>Esqueci minha senha</button>}
         <button type="button" className="link" onClick={() => change(mode === 'in' ? 'up' : 'in')}>
           {mode === 'in' ? 'Criar uma conta' : signingUp ? 'Já tenho conta' : 'Voltar para entrar'}
