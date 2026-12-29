@@ -195,6 +195,10 @@ progress.over::-moz-progress-bar { background: var(--red); }
 .month-budget.band .legend div { justify-content: flex-start; gap: 0.5rem; }
 .ceiling .big { font-size: 1.5rem; }
 
+/* while the data arrives: the shape of what is coming */
+.loading { display: grid; gap: 1.25rem; color: var(--weak); }
+.loading span { height: 10rem; }
+
 /* first access */
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1.25rem; }
 .steps li { display: grid; gap: 0.5rem; align-content: start; }
@@ -440,6 +444,12 @@ img.avatar { object-fit: cover; }
   .nav > a { flex-direction: column; justify-content: center; gap: 0.2rem; padding: 0.3rem 0; font-size: 0.68rem; }
   .nav > a[aria-current] { anchor-name: none; background: none; color: var(--green-ink); }
   .nav .fab { display: grid; place-items: center; justify-self: center; align-self: center; width: 3.25rem; height: 3.25rem; padding: 0; border-radius: 50%; background: var(--ink); color: #fff; }
+
+  /* what waits for a tap comes right after the balance */
+  .home-top, .home-cards { display: contents; }
+  .home-top > .month-budget { order: 1; }
+  .home-cards > * { order: 2; }
+  .home-cards > :first-child { order: 0; }
 
   .hero { min-height: 0; }
   .hero .total { font-size: 2.625rem; margin-bottom: 0.75rem; }
