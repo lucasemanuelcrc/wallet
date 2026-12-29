@@ -37,7 +37,7 @@ export function Captcha() {
       seen.disconnect()
       load().then(
         () => {
-          if (!gone) widget = window.turnstile!.render(box.current!, { sitekey: siteKey, theme: 'dark', size: 'flexible', language: 'pt-br' })
+          if (!gone) widget = window.turnstile!.render(box.current!, { sitekey: siteKey, theme: 'light', size: 'flexible', language: 'pt-br' })
         },
         () => {}, // without a token Supabase refuses, and the form says to try again
       )

@@ -1,3 +1,4 @@
+import { MenuDotsBoldIcon } from '@solar-icons/react'
 import { useRef, useState } from 'react'
 import { call, callConfirming, explain, type Data, type Invoice } from './data'
 import { formatDay, formatMonth, today } from './dates'
@@ -47,10 +48,10 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
 
   return (
     <>
-      <button type="button" className="link" onClick={() => { setError(''); setOpen(true); dialog.current?.showModal() }}>
-        Ver compra
+      <button type="button" className="open" aria-label={`Ver a compra ${purchase.description}`} onClick={() => { setError(''); setOpen(true); dialog.current?.showModal() }}>
+        <MenuDotsBoldIcon size={18} aria-hidden="true" />
       </button>
-      <dialog ref={dialog} className="panel wide" aria-label={purchase.description} onClose={(e) => { if (e.target === dialog.current) setOpen(false) }}>
+      <dialog ref={dialog} className="drawer" aria-label={purchase.description} onClose={(e) => { if (e.target === dialog.current) setOpen(false) }}>
         {open && (
           <div className="details">
             <h2>{purchase.description}</h2>
@@ -59,16 +60,16 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
               {purchase.canceled_at && ' · cancelada'}
               {refunded > 0 && ` · estornado ${formatCents(refunded)}`}
             </p>
-            <ul>
+            <ul className="rows">
               {parcels.map((e) => {
                 const invoice = invoices.get(e.invoice_id)!
                 return (
-                  <li key={e.id}>
-                    <span>
+                  <li key={e.id} className="row">
+                    <span className="t">
                       Parcela {e.installment} de {purchase.installments}
                       <small>Fatura de {formatMonth(invoice.effective_due_on)} · {purchase.canceled_at ? 'cancelada' : situation(invoice)}</small>
                     </span>
-                    <strong>{formatCents(e.cents)}</strong>
+                    <span className="v">{formatCents(e.cents)}</span>
                   </li>
                 )
               })}
@@ -141,8 +142,8 @@ export function PurchaseDetails({ purchaseId, data, reload }: Props) {
                   Excluir compra
                 </button>
               )}
-              <button type="button" className="button" onClick={() => dialog.current?.close()}>Fechar</button>
             </div>
+            <button type="button" className="close" aria-label="Fechar" onClick={() => dialog.current?.close()}>×</button>
           </div>
         )}
       </dialog>

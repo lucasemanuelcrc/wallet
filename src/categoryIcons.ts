@@ -1,6 +1,6 @@
 import {
   Bag4BoldDuotoneIcon, BusBoldDuotoneIcon, CartLarge2BoldDuotoneIcon, PawBoldDuotoneIcon, RepeatBoldDuotoneIcon, SuitcaseBoldDuotoneIcon, ChefHatBoldDuotoneIcon, GamepadBoldDuotoneIcon, HeartPulseBoldDuotoneIcon,
-  Home2BoldDuotoneIcon, SquareAcademicCapBoldDuotoneIcon, WidgetBoldDuotoneIcon,
+  Home2BoldDuotoneIcon, MoneyBagBoldDuotoneIcon, SquareAcademicCapBoldDuotoneIcon, WidgetBoldDuotoneIcon,
 } from '@solar-icons/react'
 
 const icons: Record<string, typeof WidgetBoldDuotoneIcon> = {
@@ -13,6 +13,7 @@ const icons: Record<string, typeof WidgetBoldDuotoneIcon> = {
   Assinaturas: RepeatBoldDuotoneIcon,
   Compras: Bag4BoldDuotoneIcon,
   Mercado: CartLarge2BoldDuotoneIcon,
+  Salário: MoneyBagBoldDuotoneIcon,
   Pets: PawBoldDuotoneIcon,
   Viagem: SuitcaseBoldDuotoneIcon,
 }

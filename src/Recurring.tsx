@@ -1,9 +1,10 @@
+import { BellBoldDuotoneIcon } from '@solar-icons/react'
+import type { ReactNode } from 'react'
 import { chargedIn, dueDate } from './budget'
 import { call, callConfirming, type Data, type Recurring } from './data'
 import { formatDay, today } from './dates'
 import { ask, toast } from './feedback'
-import { formatCents } from './money'
-import { cents, DateField, Modal, MoneyField, text } from './ui'
+import { BalanceAfter, cents, DateField, Modal, MoneyField, text } from './ui'
 
 type Props = { item: Recurring; reload: () => Promise<unknown> }
 
@@ -19,61 +20,53 @@ export function monthState(data: Data, item: Recurring) {
 }
 
 /** One tap opens the value and date, ready to save; utility bills can be corrected there. */
-export function Confirm({ item, reload, trigger = 'Confirmar', className = 'link' }: Props & { trigger?: string; className?: string }) {
+export function Confirm({ item, data, reload, trigger = 'Confirmar', className = 'link' }: Props & { data: Data; trigger?: ReactNode; className?: string }) {
   const now = today()
   const due = dueDate(item.day, now)
+  const account = data.accounts.find((a) => a.id === item.account_id)
+  const card = data.cards.find((c) => c.id === item.card_id)
   return (
     <Modal
-      title={`Confirmar ${item.name}`}
+      title="Confirmar pagamento"
       trigger={trigger}
       className={className}
-      submit="Confirmar pagamento"
+      submit="Confirmar"
       done="Lançamento feito."
+      secondary={(close) => <Skip item={item} reload={reload} className="button secondary" onDone={close} />}
       onSave={async (form, id) => {
         await callConfirming('confirm_recurring', { p_id: id, p_recurring: item.id, p_cents: cents(form, 'amount'), p_date: text(form, 'date') })
         await reload()
       }}
     >
-      <MoneyField name="amount" label="Valor pago" min={1} value={item.cents} />
+      <div className="callout">
+        <BellBoldDuotoneIcon size={22} className="warn" aria-hidden="true" />
+        <span>
+          <strong>{item.name}</strong>
+          <small>Gasto fixo · {due === now ? 'vence hoje' : `${due < now ? 'venceu' : 'vence'} em ${formatDay(due)}`}</small>
+        </span>
+      </div>
+      <MoneyField name="amount" label="Valor pago" min={1} value={item.cents} big />
       <DateField label="Pago em" max={now} value={due <= now ? due : now} />
+      <dl>
+        <div className="fact"><dt>Sai de</dt><dd>{account?.name ?? (card ? `Cartão ${card.name}` : 'Origem arquivada')}</dd></div>
+      </dl>
+      {account && <BalanceAfter accounts={data.accounts} account={account.id} label="Saldo depois" />}
     </Modal>
   )
 }
 
 /** For a month already paid by other means, so it stops asking. */
-export function Skip({ item, reload }: Props) {
+export function Skip({ item, reload, className = 'item', onDone }: Props & { className?: string; onDone?: () => void }) {
   const skip = async () => {
     if (!(await ask(`Pular ${item.name} neste mês?`, `Nada é lançado. No ${item.yearly_month ? 'ano' : 'mês'} que vem ele volta.`, 'Pular', false))) return
     try {
       await call('confirm_recurring', { p_id: crypto.randomUUID(), p_recurring: item.id, p_cents: null, p_date: today() })
+      onDone?.()
       await reload()
       toast('Pulado neste mês.')
     } catch {
       toast('Não deu para pular agora. Tente de novo.')
     }
   }
-  return <button type="button" className="item" onClick={() => void skip()}>Pular este mês</button>
-}
-
-/** On the Home screen, only while something is waiting. */
-export function ToConfirm({ data, reload }: { data: Data; reload: () => Promise<unknown> }) {
-  const waiting = data.recurring.filter((r) => monthState(data, r) === 'due')
-  if (waiting.length === 0) return null
-  return (
-    <section className="panel due" aria-labelledby="confirm-title">
-      <h2 id="confirm-title">A confirmar</h2>
-      <ul className="rows">
-        {waiting.map((r) => (
-          <li key={r.id} className="confirm-row">
-            <span>
-              <strong>{r.name}</strong>
-              <small>{formatDay(dueDate(r.day, today()))} · {formatCents(r.cents)}</small>
-            </span>
-            <Confirm item={r} reload={reload} className="button secondary" />
-          </li>
-        ))}
-      </ul>
-      {waiting.length > 2 && <a className="link more-waiting" href="#/planejamento">Ver todas ({waiting.length})</a>}
-    </section>
-  )
+  return <button type="button" className={className} onClick={() => void skip()}>Pular este mês</button>
 }

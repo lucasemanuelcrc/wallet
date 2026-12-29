@@ -17,8 +17,8 @@ export function CardArt() {
 export function Pocket() {
   return (
     <svg className="pocket" viewBox="0 0 340 146" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 18H112C132 18 132 40 152 40H188C208 40 208 18 228 18H340V146H0Z" fill="#223366" />
-      <path d="M10 28H108C126 28 128 50 152 50H188C212 50 214 28 232 28H330" fill="none" stroke="#ffcb47" strokeOpacity=".6" strokeDasharray="4 4" />
+      <path d="M0 18H112C132 18 132 40 152 40H188C208 40 208 18 228 18H340V146H0Z" fill="#d3efe1" />
+      <path d="M10 28H108C126 28 128 50 152 50H188C212 50 214 28 232 28H330" fill="none" stroke="#047a4e" strokeOpacity=".55" strokeDasharray="4 4" />
     </svg>
   )
 }

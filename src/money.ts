@@ -12,6 +12,9 @@ export function parseCents(text: string): number | null {
   return sign && cents ? -cents : cents
 }
 
+/** With the direction written: "+ R$ 1,00" comes in, "− R$ 1,00" goes out. */
+export const signed = (cents: number) => `${cents > 0 ? '+ ' : cents < 0 ? '− ' : ''}${formatCents(Math.abs(cents))}`
+
 const amount = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 })
 
 /** Typing fills from the cents up: "1" is 0,01 and then "2" makes it 0,12. A minus sign anywhere keeps it negative. */

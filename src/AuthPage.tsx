@@ -107,7 +107,7 @@ export function AuthPage({ expired }: { expired?: boolean }) {
           </div>
           <div className="panel preview-line">
             <span>Salário</span>
-            <strong className="cyan">R$ 1.600,00</strong>
+            <strong className="in">R$ 1.600,00</strong>
           </div>
         </div>
       </div>

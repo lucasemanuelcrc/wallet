@@ -1,46 +1,108 @@
+import { BellBoldDuotoneIcon, BillListBoldDuotoneIcon, TargetBoldDuotoneIcon } from '@solar-icons/react'
+import { dueDate, upcoming } from './budget'
+import { CardHead } from './CardHead'
+import { categoryIcon } from './categoryIcons'
 import type { Data } from './data'
-import { formatDay, today } from './dates'
+import { dayLabel, formatDay, today } from './dates'
 import { lines } from './lines'
-import { formatCents } from './money'
-import { statement } from './statement'
+import { formatCents, signed } from './money'
+import { Confirm, monthState } from './Recurring'
+import { goalPhrase } from './voice'
 
-/** What came in and went out this month, the same figures as the statement. */
-export function MonthFlow({ data }: { data: Data }) {
-  const { income, expense } = statement(lines(data), today().slice(0, 7), 'all', '')
+/** What waits for a tap, then what comes next: invoices and charges close by. */
+export function Attention({ data, reload }: { data: Data; reload: () => Promise<unknown> }) {
+  const now = today()
+  const waiting = data.recurring.filter((r) => monthState(data, r) === 'due')
+  const later = [
+    ...data.invoices
+      .filter((i) => i.status !== 'future' && i.remaining_cents > 0)
+      .map((i) => ({
+        key: i.id, on: i.effective_due_on, href: `#/fatura/${i.card_id}`, late: i.status === 'overdue', cents: i.remaining_cents,
+        title: `Fatura · ${data.cards.find((c) => c.id === i.card_id)?.name ?? 'Cartão'}`,
+        when: `${i.status === 'overdue' ? 'Atrasada · venceu' : 'Vence'} em ${formatDay(i.effective_due_on)}`,
+      })),
+    ...upcoming(data, now).map(({ item, on, inDays }) => ({
+      key: `${item.id}-${on}`, on, href: '#/planejamento', late: false, cents: item.cents,
+      title: item.name, when: `${inDays === 1 ? 'Amanhã' : `Em ${inDays} dias`} · ${formatDay(on)}`,
+    })),
+  ].sort((a, b) => a.on.localeCompare(b.on))
+  const shown = waiting.slice(0, 2)
+  const next = later.slice(0, 4 - shown.length)
+
   return (
-    <dl className="flow">
-      <div><dt>Entradas do mês</dt><dd className="cyan">{formatCents(income)}</dd></div>
-      <div><dt>Saídas do mês</dt><dd className="yellow">{formatCents(expense)}</dd></div>
-    </dl>
+    <section className="panel" aria-label="Precisa de você">
+      <CardHead
+        Icon={BellBoldDuotoneIcon} tone="amber" title="Precisa de você"
+        subtitle={waiting.length ? `${waiting.length === 1 ? '1 conta esperando' : `${waiting.length} contas esperando`} confirmação` : next.length ? 'O que vem por aí' : 'Nada esperando por você'}
+      >
+        {(waiting.length > shown.length || later.length > next.length) && <a className="link" href="#/planejamento">Ver tudo ›</a>}
+      </CardHead>
+      {shown.length > 0 && (
+        <ul className="rows">
+          {shown.map((r, i) => {
+            const due = dueDate(r.day, now)
+            return (
+              <li key={r.id} className="row">
+                <span className="t">
+                  {r.name}
+                  <small><span className="warn">{due === now ? 'vence hoje' : `venceu dia ${Number(due.slice(8))}`}</span> · {formatCents(r.cents)}</small>
+                </span>
+                <Confirm item={r} data={data} reload={reload} className={i ? 'button small secondary' : 'button small'} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {next.length > 0 && (
+        <>
+          {shown.length > 0 && <p className="later"><small>Depois</small></p>}
+          <ul className="rows">
+            {next.map((n) => (
+              <li key={n.key}>
+                <a className="row" href={n.href}>
+                  <span className="t">{n.title}<small className={n.late ? 'over' : undefined}>{n.when}</small></span>
+                  <span className="v">{formatCents(n.cents)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {shown.length + next.length === 0 && <p className="hint">Quando algo for vencer, aparece aqui.</p>}
+    </section>
   )
 }
 
-/** The last five things that happened; transfers and invoice payments only move money, so they stay out. */
+/** The last four things that happened; transfers and invoice payments only move money, so they stay out. */
 export function Recent({ data }: { data: Data }) {
+  const now = today()
   const recent = lines(data)
-    .filter((t) => !t.neutral && t.date <= today())
+    .filter((t) => !t.neutral && t.date <= now)
     .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 5)
+    .slice(0, 4)
 
   return (
-    <section className="panel summary" aria-labelledby="recent-title">
-      <div className="summary-head">
-        <h2 id="recent-title">Últimos lançamentos</h2>
-        <a className="link" href="#/extrato">Ver extrato</a>
-      </div>
+    <section className="panel" aria-label="Últimos lançamentos">
+      <CardHead Icon={BillListBoldDuotoneIcon} tone="blue" title="Últimos lançamentos">
+        <a className="link" href="#/extrato">Ver extrato ›</a>
+      </CardHead>
       {recent.length === 0 ? (
         <p className="hint">O que entrar ou sair aparece aqui.</p>
       ) : (
-        <ul>
-          {recent.map((t) => (
-            <li key={t.id}>
-              <span>
-                {t.description}
-                <small>{formatDay(t.date)} · {t.source}</small>
-              </span>
-              <strong className={t.cents > 0 ? 'cyan' : undefined}>{formatCents(t.cents)}</strong>
-            </li>
-          ))}
+        <ul className="rows">
+          {recent.map((t) => {
+            const Icon = categoryIcon(t.category ?? 'Outros')
+            return (
+              <li key={t.id} className="row">
+                <span className={t.cents > 0 ? 'ic round' : 'ic round gray'}><Icon size={18} aria-hidden="true" /></span>
+                <span className="t">
+                  {t.description}
+                  <small>{t.date.slice(0, 7) === now.slice(0, 7) ? dayLabel(t.date, now).toLowerCase() : formatDay(t.date)}</small>
+                </span>
+                <span className={t.cents > 0 ? 'v in' : 'v'}>{signed(t.cents)}</span>
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>
@@ -53,23 +115,24 @@ export function Goals({ data }: { data: Data }) {
   const goals = [...data.goals]
     .sort((a, b) => Number(done(a) >= 1) - Number(done(b) >= 1) || done(b) - done(a))
     .slice(0, 2)
+  const saved = data.goals.reduce((sum, g) => sum + g.saved_cents, 0)
 
   return (
-    <section className="panel summary" aria-labelledby="goals-title">
-      <div className="summary-head">
-        <h2 id="goals-title">Metas</h2>
-        <a className="link" href="#/planejamento">{goals.length ? 'Ver todas' : 'Criar meta'}</a>
-      </div>
+    <section className="panel" aria-label="Metas">
+      <CardHead Icon={TargetBoldDuotoneIcon} title="Metas" subtitle={goals.length ? `${formatCents(saved)} guardados` : undefined}>
+        <a className="link" href="#/planejamento">{goals.length ? 'Ver todas ›' : 'Criar meta ›'}</a>
+      </CardHead>
       {goals.length === 0 ? (
         <p className="hint">Guarde para algo que importa e acompanhe por aqui.</p>
       ) : (
-        <ul>
+        <ul className="goal-list">
           {goals.map((g) => (
             <li key={g.id}>
-              <span>{g.name}</span>
-              <strong>{formatCents(g.saved_cents)}</strong>
-              <progress className={done(g) >= 1 ? 'done' : undefined} max={g.target_cents} value={g.saved_cents} aria-label={`Progresso de ${g.name}`} />
-              <small>de {formatCents(g.target_cents)}</small>
+              <div><strong>{g.name}</strong><span className="weak">{Math.floor(done(g) * 100)}%</span></div>
+              <progress max={g.target_cents} value={g.saved_cents} aria-label={`Progresso de ${g.name}`} />
+              <small>
+                {formatCents(g.saved_cents)} de {formatCents(g.target_cents)} · {goalPhrase(g.saved_cents, g.target_cents)}
+              </small>
             </li>
           ))}
         </ul>

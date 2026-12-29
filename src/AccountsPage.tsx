@@ -4,10 +4,10 @@ import { CardArt, Pocket } from './CardArt'
 import { CardHead } from './CardHead'
 import { accountKinds, call, explain, type Card, type Data } from './data'
 import { DueList } from './DueList'
-import { Totals } from './SidePanels'
+import { cardTotals } from './SidePanels'
 import { formatCents } from './money'
 import { ask, toast } from './feedback'
-import { cents, DateField, DayField, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
+import { cents, DateField, DayField, Live, Empty, Menu, Modal, MoneyField, NameField, Select, text } from './ui'
 import { today } from './dates'
 
 type Props = { data: Data; reload: () => Promise<unknown> }
@@ -18,10 +18,7 @@ export function AccountsPage({ data, reload }: Props) {
   const [offerCard, setOfferCard] = useState(false)
   const [error, setError] = useState('')
   const total = accounts.reduce((sum, a) => sum + a.balance_cents, 0)
-  const openRemaining = (card: Card) => invoices.find((i) => i.card_id === card.id && i.starts_on <= today() && today() < i.closes_on)?.remaining_cents ?? 0
-  const openTotal = cards.reduce((sum, c) => sum + openRemaining(c), 0)
-  const limit = cards.reduce((sum, c) => sum + c.limit_cents, 0)
-  const used = invoices.filter((i) => cards.some((c) => c.id === i.card_id)).reduce((sum, i) => sum + i.remaining_cents, 0)
+  const { toPay, future, available } = cardTotals(data)
   const adding = (label: string) => <><AddCircleBoldIcon size={18} aria-hidden="true" />{label}</>
   const options = accounts.map((a): [string, string] => [a.id, a.name])
 
@@ -45,8 +42,10 @@ export function AccountsPage({ data, reload }: Props) {
       <NameField placeholder="Ex.: nome do cartão…" value={card?.name} />
       <Select name="account" label="Conta ligada" options={options} value={card?.account_id} />
       <MoneyField name="limit" label="Limite" min={0} value={card?.limit_cents} />
-      <DayField name="closing" label="Dia do fechamento" value={card?.closing_day} />
-      <DayField name="due" label="Dia do vencimento" value={card?.due_day} />
+      <div className="pair-fields">
+        <DayField name="closing" label="Dia do fechamento" value={card?.closing_day} />
+        <DayField name="due" label="Dia do vencimento" value={card?.due_day} />
+      </div>
     </>
   )
   const cardArgs = (form: FormData) => ({
@@ -54,11 +53,12 @@ export function AccountsPage({ data, reload }: Props) {
     p_closing_day: Number(form.get('closing')), p_due_day: Number(form.get('due')),
   })
 
-  const accountModal = (trigger?: ReactNode) => (
+  const accountModal = (trigger?: ReactNode, className?: string) => (
     <Modal
       title="Adicionar conta"
       done="Conta adicionada."
       trigger={trigger}
+      className={className}
       onSave={async (form, id) => {
         const first = accounts.length === 0
         await save('create_account', { p_id: id, p_name: text(form, 'name'), p_kind: text(form, 'kind'), p_opening_cents: cents(form, 'balance') })
@@ -70,57 +70,82 @@ export function AccountsPage({ data, reload }: Props) {
       <MoneyField name="balance" label="Saldo atual (opcional)" optional />
     </Modal>
   )
-  const cardModal = (trigger?: ReactNode) => (
-    <Modal title="Adicionar cartão" trigger={trigger} className="button secondary" done="Cartão adicionado." onSave={(form, id) => save('create_card', { p_id: id, ...cardArgs(form) })}>
+  const cardModal = (trigger?: ReactNode, className?: string) => (
+    <Modal title="Adicionar cartão" submit="Adicionar" trigger={trigger} className={className} done="Cartão adicionado." onSave={(form, id) => save('create_card', { p_id: id, ...cardArgs(form) })}>
+      <Live>
+        {(form) => (
+          <div className="plastic credit">
+            <div className="plastic-row"><strong>{text(form, 'name') || 'Nome do cartão'}</strong><span>crédito</span></div>
+            <CardArt />
+            <div><span>Limite</span><b>{formatCents(cents(form, 'limit'))}</b></div>
+          </div>
+        )}
+      </Live>
+      <p className="hint">O Wallet nunca pede número, validade ou código do cartão.</p>
       {cardFields()}
+    </Modal>
+  )
+
+  const transfer = accounts.length > 1 && (
+    <Modal
+      title="Transferir"
+      trigger={<><TransferHorizontalBoldIcon size={18} aria-hidden="true" />Transferir</>}
+      submit="Transferir"
+      done="Transferência registrada."
+      className="button secondary"
+      onSave={(form, id) => save('transfer', {
+        p_id: id, p_from: text(form, 'from'), p_to: text(form, 'to'), p_cents: cents(form, 'amount'),
+        p_date: text(form, 'date'), p_description: 'Transferência',
+      })}
+    >
+      <MoneyField name="amount" label="Valor" min={1} big />
+      <Select name="from" label="De" options={options} />
+      <Select name="to" label="Para" options={options} value={options[1]?.[0]} />
+      <DateField />
     </Modal>
   )
 
   return (
     <>
       <header className="page-head">
-        <h1>Contas e cartões</h1>
+        <div>
+          <h1>Contas e cartões</h1>
+          <p className="wide-only">Onde o dinheiro está e o que falta pagar</p>
+        </div>
+        {accounts.length > 0 && (
+          <div className="right">
+            {transfer}
+            <span className="wide-only">
+              <Menu label="Adicionar" className="button" trigger={adding('Adicionar')}>
+                {accountModal('Conta', 'item')}
+                {cardModal('Cartão de crédito', 'item')}
+              </Menu>
+            </span>
+          </div>
+        )}
       </header>
       {error && <p className="panel notice error" role="alert">{error}</p>}
 
-      <div className="with-side">
-      <div className="columns paired">
-        <section className="panel holdings">
-          <CardHead Icon={WalletBoldDuotoneIcon} tone="cyan" title="Contas" subtitle="Onde o seu dinheiro está">
-            <div className="actions">
-              {accounts.length > 1 && (
-                <Modal
-                  title="Transferir"
-                  trigger={<><TransferHorizontalBoldIcon size={18} aria-hidden="true" />Transferir</>}
-                  submit="Transferir"
-                  done="Transferência registrada."
-                  className="button secondary"
-                  onSave={(form, id) => save('transfer', {
-                    p_id: id, p_from: text(form, 'from'), p_to: text(form, 'to'), p_cents: cents(form, 'amount'),
-                    p_date: text(form, 'date'), p_description: 'Transferência',
-                  })}
-                >
-                  <Select name="from" label="De" options={options} />
-                  <Select name="to" label="Para" options={options} value={options[1][0]} />
-                  <MoneyField name="amount" label="Valor" min={1} />
-                  <DateField />
-                </Modal>
-              )}
-              {accounts.length > 0 && accountModal(adding('Adicionar conta'))}
-            </div>
+      {accounts.length > 0 && (
+        <dl className="panel strip four">
+          <div><dt>Nas contas</dt><dd className="in">{formatCents(total)}</dd></div>
+          <div><dt>Faturas a pagar</dt><dd>{formatCents(toPay)}</dd></div>
+          <div><dt>Parcelas futuras</dt><dd>{formatCents(future)}</dd></div>
+          <div><dt>Limite disponível</dt><dd>{formatCents(available)}</dd></div>
+        </dl>
+      )}
+
+      <div className="pair">
+        <section className="panel">
+          <CardHead Icon={WalletBoldDuotoneIcon} title="Contas" subtitle="Onde o seu dinheiro está">
+            {accounts.length > 0 && accountModal('+ Nova conta', 'link')}
           </CardHead>
-          {accounts.length > 0 && (
-            <p className="figure tone-cyan">
-              <b>{formatCents(total)}</b>
-              <span>{accounts.length === 1 ? 'em 1 conta' : `em ${accounts.length} contas`}</span>
-            </p>
-          )}
           {accounts.length === 0 ? (
             <Empty Icon={WalletBoldDuotoneIcon} title="Comece por onde seu dinheiro está" text="Adicione um banco ou a sua carteira. O saldo pode ficar para depois.">
               {accountModal('Adicionar primeira conta')}
             </Empty>
           ) : (
-            <ul className="tiles drawn">
+            <ul className="tiles">
               {accounts.map((a) => {
                 const linked = cards.filter((c) => c.account_id === a.id).map((c) => c.name).join(', ')
                 return (
@@ -138,7 +163,7 @@ export function AccountsPage({ data, reload }: Props) {
                       </div>
                     </div>
                     <div className="plastic-actions">
-                      <span>{linked && `Cartão ligado: ${linked}`}</span>
+                      <span>{linked ? `Cartão ligado: ${linked}` : 'Sem cartão ligado'}</span>
                       <Menu label={`Mais ações de ${a.name}`}>
                         <button type="button" className="item" onClick={() => void archive('archive_account', { p_account: a.id }, a.name)}>Arquivar</button>
                       </Menu>
@@ -150,19 +175,12 @@ export function AccountsPage({ data, reload }: Props) {
           )}
         </section>
 
-        <section className="panel holdings">
-          <CardHead Icon={CardBoldDuotoneIcon} tone="yellow" title="Cartões de crédito" subtitle="Faturas e limite">
-            {cards.length > 0 && cardModal(adding('Adicionar cartão'))}
+        <section className="panel">
+          <CardHead Icon={CardBoldDuotoneIcon} tone="amber" title="Cartões de crédito" subtitle="Fatura e limite de cada um">
+            {cards.length > 0 && cardModal('+ Novo cartão', 'link')}
           </CardHead>
-          {cards.length > 0 && (
-            <p className="figure tone-yellow">
-              <b>{formatCents(openTotal)}</b>
-              <span>em faturas abertas · {formatCents(limit - used)} disponíveis</span>
-              <progress max={limit || 1} value={Math.max(used, 0)} aria-label="Limite usado em todos os cartões" />
-            </p>
-          )}
           {offerCard && cards.length === 0 && (
-            <p className="notice" role="status">
+            <p className="hint" role="status">
               Conta criada. Se quiser, já dá para cadastrar um cartão; se não, fica para depois.{' '}
               <button type="button" className="link" onClick={() => setOfferCard(false)}>Agora não</button>
             </p>
@@ -176,7 +194,7 @@ export function AccountsPage({ data, reload }: Props) {
               </Empty>
             )
           ) : (
-            <ul className="tiles drawn">
+            <ul className="tiles">
               {cards.map((c) => {
                 const own = invoices.filter((i) => i.card_id === c.id)
                 const used = own.reduce((sum, i) => sum + i.remaining_cents, 0)
@@ -193,15 +211,13 @@ export function AccountsPage({ data, reload }: Props) {
                         <span>Fatura aberta</span>
                         <b>{formatCents(open?.remaining_cents ?? 0)}</b>
                         <progress max={c.limit_cents || 1} value={Math.max(used, 0)} aria-label={`Limite usado de ${c.name}`} />
-                        <div className="plastic-row">
-                          <span>Disponível {formatCents(c.limit_cents - used)} de {formatCents(c.limit_cents)}</span>
-                          <span>Fecha {c.closing_day} · vence {c.due_day}</span>
-                        </div>
+                        <span>Disponível {formatCents(c.limit_cents - used)}</span>
+                        <span>Fecha {c.closing_day} · vence {c.due_day}</span>
                         {used > c.limit_cents && <span className="warning" role="status">Limite ultrapassado</span>}
                       </div>
                     </div>
                     <div className="plastic-actions">
-                      <a className="link" href={`#/fatura/${c.id}`}>Ver faturas</a>
+                      <a className="link" href={`#/fatura/${c.id}`}>Ver faturas ›</a>
                       <Menu label={`Mais ações de ${c.name}`}>
                         <Modal title="Editar cartão" trigger="Editar" className="item" done="Cartão atualizado." onSave={(form) => save('update_card', { p_card: c.id, ...cardArgs(form) })}>
                           {cardFields(c)}
@@ -216,11 +232,7 @@ export function AccountsPage({ data, reload }: Props) {
           )}
         </section>
       </div>
-      <aside className="side">
-        <Totals data={data} />
-        <DueList data={data} marked />
-      </aside>
-      </div>
+      {cards.length > 0 && <DueList data={data} />}
     </>
   )
 }

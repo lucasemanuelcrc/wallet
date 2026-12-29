@@ -1,19 +1,20 @@
-import { UserCircleBoldDuotoneIcon } from '@solar-icons/react'
+import { AddCircleBoldIcon, UserBoldDuotoneIcon } from '@solar-icons/react'
 import type { Session, User } from '@supabase/supabase-js'
 import { addTransitionType, startTransition, useEffect, useState, ViewTransition } from 'react'
 import { AccountsPage } from './AccountsPage'
 import { AuthPage } from './AuthPage'
 import { usePhoto } from './avatar'
-import { useData } from './data'
+import { useData, type Data } from './data'
 import { Home } from './Home'
 import { InvoicePage } from './InvoicePage'
+import { NewEntry } from './NewEntry'
 import { NewPasswordPage } from './NewPasswordPage'
 import { pages } from './pages'
 import { PlanningPage } from './PlanningPage'
 import { SettingsPage } from './SettingsPage'
 import { StatementPage } from './StatementPage'
 import { supabase } from './supabase'
-import { Logo, Menu, StashLink } from './ui'
+import { Logo, Menu, Signature } from './ui'
 
 // what a screen keeps after "?" is its own, and must not remount it
 const currentPath = () => window.location.hash.replace(/^#\/?/, '').split('?')[0]
@@ -67,11 +68,20 @@ export default function App() {
 
 function AccountMenu({ photo }: { photo: string }) {
   return (
-    <Menu label="Sua conta" className="account" trigger={photo ? <img src={photo} alt="" width="256" height="256" /> : <UserCircleBoldDuotoneIcon size={24} aria-hidden="true" />}>
+    <Menu label="Sua conta" className="account" trigger={photo ? <img src={photo} alt="" width="256" height="256" /> : <UserBoldDuotoneIcon size={20} aria-hidden="true" />}>
       <a className="item" href="#/configuracoes" onClick={(e) => e.currentTarget.dispatchEvent(new Event('close'))}>Configurações</a>
-      <StashLink className="item" onClick={(e) => e.currentTarget.dispatchEvent(new Event('close'))} />
       <button type="button" className="item" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sair</button>
     </Menu>
+  )
+}
+
+/** The new entry in the middle of the tab bar on a phone; without an account, the way to add one. */
+function QuickEntry({ data, reload }: { data: Data; reload: () => Promise<unknown> }) {
+  const plus = <AddCircleBoldIcon size={28} aria-hidden="true" />
+  return data.accounts.length ? (
+    <NewEntry data={data} reload={reload} className="fab" label="Novo lançamento" trigger={plus} />
+  ) : (
+    <a className="fab" href="#/contas" aria-label="Adicionar conta">{plus}</a>
   )
 }
 
@@ -83,20 +93,25 @@ function Wallet({ user }: { user: User }) {
   const [root, id] = path.split('/')
   const page = pages.find((p) => p.path === (root === 'fatura' ? 'contas' : root)) ?? pages[0]
 
+  const tab = ({ path, label, short, Icon }: (typeof pages)[number]) => (
+    <a key={path} href={`#/${path}`} aria-current={page.path === path && root !== 'configuracoes' ? 'page' : undefined}>
+      <Icon size={20} aria-hidden="true" />
+      <span className="long">{label}</span>
+      <span className="short">{short}</span>
+    </a>
+  )
+
   return (
     <>
       {/* a button, not a link: the address belongs to the screens */}
       <button type="button" className="skip" onClick={() => document.querySelector('main')?.focus()}>Pular para o conteúdo</button>
-      <nav className={`nav ${page.tone}`} aria-label="Principal">
+      <nav className="nav" aria-label="Principal">
         <a className="brand" href="#/" translate="no">
           <Logo />
         </a>
-        {pages.map(({ path, label, Icon }) => (
-          <a key={path} href={`#/${path}`} aria-current={page.path === path && root !== 'configuracoes' ? 'page' : undefined}>
-            <Icon size={24} aria-hidden="true" />
-            <span>{label}</span>
-          </a>
-        ))}
+        {pages.slice(0, 2).map(tab)}
+        {data && <QuickEntry data={data} reload={reload} />}
+        {pages.slice(2).map(tab)}
         <AccountMenu photo={photo} />
       </nav>
 
@@ -127,7 +142,7 @@ function Wallet({ user }: { user: User }) {
             )
           ) : (
           <ViewTransition enter="fade" default="none">
-          <div>{root === 'fatura' ? (
+          <div className={root === 'configuracoes' ? 'screen narrow' : 'screen'}>{root === 'fatura' ? (
             <InvoicePage key={id} cardId={id} data={data} reload={reload} />
           ) : root === 'configuracoes' ? (
             <SettingsPage data={data} reload={reload} userId={user.id} name={name} email={user.email ?? ''} photo={photo} />
@@ -144,6 +159,7 @@ function Wallet({ user }: { user: User }) {
           )}
         </div>
         </ViewTransition>
+        <Signature />
       </main>
     </>
   )

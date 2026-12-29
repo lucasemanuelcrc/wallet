@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { explain, type Data } from './data'
 import { formatDay } from './dates'
 import { changes, type Row, type Version } from './versions'
@@ -17,10 +17,10 @@ const fieldsOf = {
 }
 const kinds: Record<string, string> = { income: 'Receita', expense: 'Despesa', transfer_in: 'Entrada', transfer_out: 'Saída' }
 
-type Props = { table: keyof typeof fieldsOf; current: Row & { id: string }; data: Data; className: string }
+type Props = { table: keyof typeof fieldsOf; current: Row & { id: string }; data: Data; className: string; children?: ReactNode }
 
 /** Every previous version of one entry or purchase. Read only. */
-export function History({ table, current, data, className }: Props) {
+export function History({ table, current, data, className, children = 'Histórico' }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [versions, setVersions] = useState<Version[]>()
   const [error, setError] = useState('')
@@ -49,8 +49,8 @@ export function History({ table, current, data, className }: Props) {
 
   return (
     <>
-      <button type="button" className={className} onClick={() => void open()}>Histórico</button>
-      <dialog ref={dialog} className="panel wide" aria-label="Histórico">
+      <button type="button" className={className} onClick={() => void open()}>{children}</button>
+      <dialog ref={dialog} className="drawer" aria-label="Histórico">
         <div className="details">
           <h2>Histórico</h2>
           {error ? (

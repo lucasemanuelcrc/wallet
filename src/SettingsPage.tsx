@@ -10,11 +10,11 @@ import { BudgetForm } from './MonthBudget'
 import { formatCents } from './money'
 import { PasswordField } from './PasswordField'
 import { captchaToken, supabase } from './supabase'
-import { Menu, Modal, NameField, Prumo, Signature, StashLink, text } from './ui'
+import { Menu, Modal, NameField, Prumo, StashLink, text } from './ui'
 
 type Props = { data: Data; reload: () => Promise<unknown>; userId: string; name: string; email: string; photo: string }
 
-type SectionProps = { Icon: typeof TagBoldDuotoneIcon; tone: 'cyan' | 'blue' | 'yellow'; title: ReactNode; subtitle: string; children: ReactNode }
+type SectionProps = { Icon: typeof TagBoldDuotoneIcon; tone?: 'blue' | 'amber'; title: ReactNode; subtitle: string; children: ReactNode }
 
 /** Closed until tapped, so the screen stays short. */
 function Section({ children, ...head }: SectionProps) {
@@ -83,7 +83,6 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
 
   return (
     <>
-      <div className="settings">
         <header className="page-head">
           <h1>Configurações</h1>
         </header>
@@ -123,14 +122,14 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
           </Modal>
         </section>
 
-        <Section Icon={TagBoldDuotoneIcon} tone="cyan" title="Categorias" subtitle={`${data.categories.length} categorias`}>
+        <Section Icon={TagBoldDuotoneIcon} title="Categorias" subtitle={`${data.categories.length} categorias`}>
           <ul className="rows">
             {data.categories.map((category) => {
               const Icon = categoryIcon(category)
               return (
-                <li key={category} className="category-row">
-                  <span className="cat"><Icon size={20} aria-hidden="true" /></span>
-                  <strong>{category}</strong>
+                <li key={category} className="row">
+                  <span className="ic round gray"><Icon size={18} aria-hidden="true" /></span>
+                  <span className="t">{category}</span>
                   {lockedCategories.includes(category) ? (
                     <small>padrão</small>
                   ) : (
@@ -151,7 +150,7 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
           </Modal>
         </Section>
 
-        <Section Icon={TuningSquare2BoldDuotoneIcon} tone="yellow" title="Preferências" subtitle="Teto do mês">
+        <Section Icon={TuningSquare2BoldDuotoneIcon} tone="amber" title="Preferências" subtitle="Teto do mês">
           <div className="setting">
             <span>Teto do mês<small>{data.budget === undefined ? 'Não informado' : formatCents(data.budget)}</small></span>
             <BudgetForm budget={data.budget} reload={reload} trigger="Alterar" className="link" />
@@ -176,7 +175,7 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
           </div>
         </Section>
 
-        <Section Icon={InfoCircleBoldDuotoneIcon} tone="cyan" title={<>Sobre a <Prumo /></>} subtitle="Um ecossistema para o dia a dia.">
+        <Section Icon={InfoCircleBoldDuotoneIcon} title={<>Sobre a <Prumo /></>} subtitle="Um ecossistema para o dia a dia.">
           <div className="about">
             <p>Prumo é o que mantém as coisas alinhadas, no lugar certo.</p>
             <p><strong>Wallet:</strong> suas finanças.</p>
@@ -187,8 +186,6 @@ export function SettingsPage({ data, reload, userId, name, email, photo }: Props
         </Section>
 
         <button type="button" className="button secondary leave" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Sair</button>
-        <Signature />
-      </div>
     </>
   )
 }

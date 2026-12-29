@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { call, callConfirming, type Data } from './data'
 import { formatMonth, today } from './dates'
-import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
+import { CategoryField, cents, DateField, Modal, MoneyField, NameField, Segment, Select, text } from './ui'
 
-type Props = { data: Data; reload: () => Promise<unknown> }
+type Props = { data: Data; reload: () => Promise<unknown>; trigger?: ReactNode; className?: string; label?: string }
 
-export function NewEntry({ data, reload, trigger }: Props & { trigger?: ReactNode }) {
+export function NewEntry({ data, reload, trigger, className, label }: Props) {
   const [type, setType] = useState('expense')
   const [source, setSource] = useState('')
   const sources: [string, string][] = [
@@ -20,6 +20,8 @@ export function NewEntry({ data, reload, trigger }: Props & { trigger?: ReactNod
       title="Novo lançamento"
       submit="Lançar"
       trigger={trigger}
+      className={className}
+      label={label}
       done={(form) => {
         const [kind, sourceId] = text(form, 'source').split(':')
         if (kind !== 'card') return type === 'income' ? 'Receita registrada.' : 'Despesa registrada.'
@@ -48,23 +50,23 @@ export function NewEntry({ data, reload, trigger }: Props & { trigger?: ReactNod
         await reload()
       }}
     >
-      <Select name="type" label="Tipo" options={[['expense', 'Despesa'], ['income', 'Receita']]} value={type} onChange={setType} />
-      <Select key={type} name="source" label={type === 'income' ? 'Conta' : 'Pago com'} options={sources} value={current} onChange={setSource} />
+      <Segment name="type" label="Tipo" options={[['expense', 'Despesa'], ['income', 'Receita']]} value={type} onChange={setType} />
+      <MoneyField name="amount" label={onCard ? 'Valor total da compra' : 'Valor'} min={1} big />
+      <CategoryField key={type} categories={data.categories} value="Outros" preferred={type === 'income' ? ['Salário'] : undefined} />
       <NameField label="Descrição" />
-      <MoneyField name="amount" label={onCard ? 'Valor total da compra' : 'Valor'} min={1} />
-      <Select name="category" label="Categoria" options={data.categories.map((c) => [c, c])} value="Outros" />
+      <Select key={type} name="source" label={type === 'income' ? 'Conta' : 'Pago com'} options={sources} value={current} onChange={setSource} />
       <DateField max={onCard ? today() : undefined} />
       {onCard && (
-        <>
+        <div className="pair-fields">
           <label>
             Parcelas
             <input name="installments" type="number" required min={1} max={99} defaultValue={1} />
           </label>
           <label>
-            Começar na parcela (compra já em andamento)
+            Começar na parcela
             <input name="from" type="number" required min={1} max={99} defaultValue={1} />
           </label>
-        </>
+        </div>
       )}
     </Modal>
   )

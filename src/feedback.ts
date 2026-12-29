@@ -11,7 +11,7 @@ export function ask(title: string, text: string, action: string, danger = true) 
     element('h2', { textContent: title }),
     element('p', { className: 'hint', textContent: text }),
     element('div', { className: 'form-actions' },
-      element('button', { value: 'no', textContent: 'Voltar' }),
+      element('button', { value: 'no', textContent: 'Voltar', className: 'button secondary' }),
       element('button', { value: 'yes', textContent: action, className: danger ? 'button danger' : 'button' }),
     ),
   )

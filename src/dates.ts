@@ -6,6 +6,13 @@ const monthYear = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numer
 export const formatDay = (date: string) => short.format(new Date(date))
 export const formatMonth = (date: string) => monthYear.format(new Date(date))
 
+const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
+/** "Hoje, 28" or "Sexta, 25": a day inside the month already on screen. */
+export function dayLabel(date: string, now = today()) {
+  const name = date === now ? 'hoje' : weekday.format(new Date(date)).replace('-feira', '')
+  return `${name[0].toUpperCase()}${name.slice(1)}, ${Number(date.slice(8))}`
+}
+
 /** Same day n months later, or the last day of that month when it is shorter. */
 export function addMonths(date: string, n: number) {
   const [y, m, d] = date.split('-').map(Number)

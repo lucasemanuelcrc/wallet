@@ -1,17 +1,23 @@
 import { MenuDotsBoldIcon, type CardBoldDuotoneIcon } from '@solar-icons/react'
 import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { categoryIcon } from './categoryIcons'
 import { explain } from './data'
 import { today } from './dates'
 import { toast } from './feedback'
-import { maskMoney, parseCents } from './money'
+import { formatCents, maskMoney, parseCents } from './money'
 
 type ModalProps = {
   title: string
   trigger?: ReactNode
   className?: string
+  /** For a trigger that is only an icon. */
+  label?: string
   disabled?: boolean
   /** What the action button says. */
   submit?: string
+  /** Takes the place of "Cancelar". */
+  secondary?: (close: () => void) => ReactNode
   /** `id` stays the same while retrying, so the database records the request only once. */
   onSave: (data: FormData, id: string) => Promise<unknown>
   /** Said after a successful save. */
@@ -19,7 +25,7 @@ type ModalProps = {
   children: ReactNode
 }
 
-export function Modal({ title, trigger = title, className = 'button', disabled, submit: action = 'Salvar', onSave, done, children }: ModalProps) {
+export function Modal({ title, trigger = title, className = 'button', label, disabled, submit: action = 'Salvar', secondary, onSave, done, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useRef('')
   const [error, setError] = useState('')
@@ -28,10 +34,14 @@ export function Modal({ title, trigger = title, className = 'button', disabled, 
 
   const open = () => {
     id.current = crypto.randomUUID()
-    setError('')
-    setRound((n) => n + 1)
+    // the fields have to be there when the window opens, so the first one takes the focus
+    flushSync(() => {
+      setError('')
+      setRound((n) => n + 1)
+    })
     dialog.current?.showModal()
   }
+  const close = () => dialog.current?.close()
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSaving(true)
@@ -39,7 +49,7 @@ export function Modal({ title, trigger = title, className = 'button', disabled, 
     try {
       const form = new FormData(event.currentTarget)
       await onSave(form, id.current)
-      dialog.current?.close()
+      close()
       toast(typeof done === 'string' ? done : done(form))
     } catch (e) {
       setError(explain(e))
@@ -50,17 +60,21 @@ export function Modal({ title, trigger = title, className = 'button', disabled, 
 
   return (
     <>
-      <button type="button" className={className} disabled={disabled} onClick={open}>{trigger}</button>
-      <dialog ref={dialog} className="panel" aria-label={title}>
-        <form onSubmit={submit} key={round}>
-          <h2>{title}</h2>
-          {children}
-          {error && <p className="error" role="alert">{error}</p>}
-          <div className="form-actions">
-            <button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
-            <button type="submit" className="button" disabled={saving}>{saving ? 'Salvando…' : action}</button>
-          </div>
-        </form>
+      <button type="button" className={className} aria-label={label} disabled={disabled} onClick={open}>{trigger}</button>
+      <dialog ref={dialog} className="drawer" aria-label={title}>
+        {round > 0 && (
+          <form onSubmit={submit} key={round}>
+            <h2>{title}</h2>
+            {children}
+            {error && <p className="error" role="alert">{error}</p>}
+            <div className="form-actions">
+              {secondary ? secondary(close) : <button type="button" className="button secondary" onClick={close}>Cancelar</button>}
+              <button type="submit" className="button" disabled={saving}>{saving ? 'Salvando…' : action}</button>
+            </div>
+            {/* last in the order, so the first field is the one focused */}
+            <button type="button" className="close" aria-label="Fechar" onClick={close}>×</button>
+          </form>
+        )}
       </dialog>
     </>
   )
@@ -113,9 +127,9 @@ export function NameField({ label = 'Nome', placeholder, value }: { label?: stri
   )
 }
 
-export function MoneyField({ name, label, min, value, optional }: { name: string; label: string; min?: number; value?: number; optional?: boolean }) {
+export function MoneyField({ name, label, min, value, optional, big }: { name: string; label: string; min?: number; value?: number; optional?: boolean; big?: boolean }) {
   return (
-    <label>
+    <label className={big ? 'money-big' : undefined}>
       {label}
       <input
         name={name}
@@ -168,10 +182,84 @@ export function Select({ name, label, options, value, onChange }: {
   )
 }
 
+/** Two or three choices side by side. */
+export function Segment({ name, label, options, value, onChange }: {
+  name: string; label: string; options: [string, string][]; value: string; onChange?: (value: string) => void
+}) {
+  return (
+    <fieldset className="seg">
+      <legend className="sr-only">{label}</legend>
+      {options.map(([option, shown]) => (
+        <label key={option}>
+          <input type="radio" name={name} value={option} defaultChecked={option === value} onChange={() => onChange?.(option)} />
+          <span>{shown}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+const common = ['Mercado', 'Transporte', 'Alimentação', 'Moradia', 'Lazer']
+
+/** The category as a tap: a few in sight, the rest behind "Mais". */
+export function CategoryField({ categories, value, preferred = common }: { categories: string[]; value?: string; preferred?: string[] }) {
+  const [all, setAll] = useState(false)
+  const chosen = value && categories.includes(value) ? value : categories[0]
+  const some = [...new Set([...preferred, ...categories])].filter((c) => c !== chosen && categories.includes(c)).slice(0, 5)
+  const shown = all ? categories : [...some, chosen]
+  return (
+    <fieldset className="chips">
+      <legend>Categoria</legend>
+      {shown.map((category) => {
+        const Icon = categoryIcon(category)
+        return (
+          <label key={category}>
+            <input type="radio" name="category" value={category} required defaultChecked={category === chosen} />
+            <span><Icon size={16} aria-hidden="true" />{category}</span>
+          </label>
+        )
+      })}
+      {!all && shown.length < categories.length && <button type="button" onClick={() => setAll(true)}>Mais</button>}
+    </fieldset>
+  )
+}
+
+/** Redraws something from what is being typed in the form around it. */
+export function Live({ children }: { children: (data: FormData) => ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [data, setData] = useState<FormData>()
+  useEffect(() => {
+    const form = box.current!.closest('form')!
+    // on the next turn: the money mask runs after this listener
+    const update = () => void setTimeout(() => setData(new FormData(form)))
+    update()
+    form.addEventListener('input', update)
+    return () => form.removeEventListener('input', update)
+  }, [])
+  return <div ref={box}>{data && children(data)}</div>
+}
+
+/** What the account will hold after the amount being typed leaves it. */
+export function BalanceAfter({ accounts, account, label }: { accounts: { id: string; balance_cents: number }[]; account?: string; label: string }) {
+  return (
+    <Live>
+      {(data) => {
+        const found = accounts.find((a) => a.id === (account ?? data.get('account')))
+        return found && (
+          <dl className="fact">
+            <dt>{label}</dt>
+            <dd><strong>{formatCents(found.balance_cents - cents(data, 'amount'))}</strong></dd>
+          </dl>
+        )
+      }}
+    </Live>
+  )
+}
+
 export function Empty({ Icon, title, text, children }: { Icon: typeof CardBoldDuotoneIcon; title: string; text: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <span className="halo"><Icon size={40} aria-hidden="true" /></span>
+      <span className="halo"><Icon size={34} aria-hidden="true" /></span>
       <h3>{title}</h3>
       <p>{text}</p>
       {children}
@@ -183,8 +271,11 @@ export function Empty({ Icon, title, text, children }: { Icon: typeof CardBoldDu
 export function Logo() {
   return (
     <>
-      <img src="/favicon.svg" width="40" height="40" alt="" />
-      <span>Wallet<b>.</b></span>
+      <svg width="26" height="26" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M45 21V19q0-5-5-4L17 19q-5 1-5 6v19q0 6 6 6h28q6 0 6-6V27q0-6-6-6H16" stroke="#0b1410" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="42" cy="36" r="5.5" fill="#10c97f" />
+      </svg>
+      <span>wallet</span>
     </>
   )
 }
@@ -208,6 +299,6 @@ export function Signature() {
 }
 
 /** The other system of the ecosystem. Another address, so it asks to sign in there. */
-export function StashLink({ className, onClick }: { className: string; onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
-  return <a className={className} href="https://app-one-lake-83.vercel.app" target="_blank" rel="noreferrer" onClick={onClick}>Abrir o Stash</a>
+export function StashLink({ className }: { className: string }) {
+  return <a className={className} href="https://app-one-lake-83.vercel.app" target="_blank" rel="noreferrer">Abrir o Stash</a>
 }

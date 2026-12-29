@@ -1,5 +1,5 @@
 import { call, type AccountEntry, type Data } from './data'
-import { cents, DateField, Modal, MoneyField, NameField, Select, text } from './ui'
+import { CategoryField, cents, DateField, Modal, MoneyField, NameField, Segment, Select, text } from './ui'
 
 type Props = { entry: AccountEntry; data: Data; reload: () => Promise<unknown> }
 
@@ -14,7 +14,6 @@ export function EditEntry({ entry, data, reload }: Props) {
     <Modal
       title={transfer ? 'Editar transferência' : 'Editar lançamento'}
       trigger="Editar"
-      className="item"
       done={transfer ? 'Transferência atualizada.' : 'Lançamento atualizado.'}
       onSave={async (form) => {
         const amount = cents(form, 'amount')
@@ -30,20 +29,18 @@ export function EditEntry({ entry, data, reload }: Props) {
         await reload()
       }}
     >
+      {!transfer && <Segment name="type" label="Tipo" options={[['expense', 'Despesa'], ['income', 'Receita']]} value={entry.kind} />}
+      <MoneyField name="amount" label="Valor" min={1} value={Math.abs(entry.cents)} big />
+      {!transfer && <CategoryField categories={data.categories} value={entry.category ?? 'Outros'} />}
+      <NameField label="Descrição" value={entry.description} />
       {transfer ? (
         <>
           <Select name="from" label="De" options={accounts} value={from?.account_id} />
           <Select name="to" label="Para" options={accounts} value={to?.account_id} />
         </>
       ) : (
-        <>
-          <Select name="type" label="Tipo" options={[['expense', 'Despesa'], ['income', 'Receita']]} value={entry.kind} />
-          <Select name="account" label="Conta" options={accounts} value={entry.account_id} />
-        </>
+        <Select name="account" label="Conta" options={accounts} value={entry.account_id} />
       )}
-      <NameField label="Descrição" value={entry.description} />
-      <MoneyField name="amount" label="Valor" min={1} value={Math.abs(entry.cents)} />
-      {!transfer && <Select name="category" label="Categoria" options={data.categories.map((c) => [c, c])} value={entry.category ?? 'Outros'} />}
       <DateField value={entry.occurred_on} />
     </Modal>
   )
